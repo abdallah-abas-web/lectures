@@ -245,3 +245,12 @@ h1 { font-size: clamp(24px, 5.2vw, 34px); line-height: 1.35; margin: 0 0 10px; f
   display: block; width: 148px; height: auto; aspect-ratio: 3 / 4; object-fit: cover;
   border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.18); margin: 18px 0 4px;
 }
+
+/* memorisation block */
+.keep {
+  background: var(--card); border: 1px solid var(--line); border-right: 4px solid var(--accent);
+  border-radius: 14px; padding: 16px 18px 10px; margin: 0 0 30px;
+}
+.keep-label { margin: 0 0 8px; font-weight: 700; color: var(--accent); font-size: 16px; }
+.keep ul { margin: 0; padding: 0 18px 6px 0; }
+.keep li { margin: 0 0 8px; line-height: 1.9; font-size: 17px; }

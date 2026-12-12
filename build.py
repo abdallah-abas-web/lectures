@@ -115,9 +115,16 @@ def video_block(unit, prefix, vprefix=None):
 
 def lesson_block(unit):
     lesson = unit.get("lesson") or []
+    keep = unit.get("keep") or []
     if not lesson:
         return ""
-    b = ['<div class="sep"><span>الدرس</span></div>', '<article class="book">']
+    b = ['<div class="sep"><span>الدرس</span></div>']
+    if keep:
+        b.append('<aside class="keep" aria-label="للحفظ"><p class="keep-label">للحفظ</p><ul>')
+        for item in keep:
+            b.append("<li>%s</li>" % esc(item))
+        b.append("</ul></aside>")
+    b.append('<article class="book">')
     for block in lesson:
         if "h" in block:
             b.append("<h2>%s</h2>" % esc(block["h"]))
