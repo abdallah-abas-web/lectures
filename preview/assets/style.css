@@ -138,8 +138,9 @@ h1 { font-size: clamp(24px, 5.2vw, 34px); line-height: 1.35; margin: 0 0 10px; f
   background: var(--card); border: 1px solid var(--line); border-radius: 18px;
   padding: 20px; margin: 0 0 22px; box-shadow: var(--shadow);
 }
-.progress-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.progress-top strong { font-size: 20px; }
+.progress-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+.progress-top strong { font-size: 19px; line-height: 1.4; }
+.progress-top span { white-space: nowrap; }
 .progress-top span { color: var(--muted); font-size: 15px; }
 .progress-card .meter { margin: 12px 0 14px; height: 8px; }
 .progress-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -234,7 +235,7 @@ h1 { font-size: clamp(24px, 5.2vw, 34px); line-height: 1.35; margin: 0 0 10px; f
 }
 .books a:hover { border-color: var(--accent); }
 .books .cover {
-  width: 76px; height: auto; aspect-ratio: 3 / 4; object-fit: cover;
+  width: 88px; height: auto; aspect-ratio: 3 / 4; object-fit: cover;
   border-radius: 8px; box-shadow: 0 3px 10px rgba(0,0,0,.18); flex: 0 0 auto;
 }
 .books .body { display: grid; gap: 4px; min-width: 0; }
