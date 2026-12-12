@@ -6,5 +6,13 @@
     "units": 11,
     "year": "y3",
     "cover": "assets/covers/money-and-banking.png"
+  },
+  {
+    "slug": "international-organizations",
+    "title": "المنظمات الدولية",
+    "summary": "ما تقوم به المنظمة الدولية، وعضويتها، وأجهزتها، وأهم المنظمات في العالم.",
+    "units": 1,
+    "year": "y2",
+    "cover": "assets/covers/international-organizations.png"
   }
 ]

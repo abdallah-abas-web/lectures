@@ -151,6 +151,9 @@ def video_block(unit, prefix, vprefix=None):
     start = float(v.get("start") or 0)
     end = float(v.get("end") or 0)
     poster = vprefix + "video/posters/%s.jpg" % unit["id"]
+    if not os.path.exists(os.path.join(ROOT, vprefix, src)):
+        return ('<section class="player"><div class="frame16 soon-frame">'
+                '<p>شرح هذا الدرس قيد التسجيل</p></div></section>')
     poster_attr = ' poster="%s"' % poster if os.path.exists(
         os.path.join(ROOT, "video", "posters", unit["id"] + ".jpg")) else ""
     return (
@@ -277,6 +280,37 @@ def step_html(step, i, terms, counts):
     body = (rich_blocks(step["p"], terms, counts) if "[[" in step["p"]
             else '<p class="step-body">%s</p>' % with_terms(step["p"], terms, counts))
     return ('<div class="step" data-i="%d">%s%s</div>' % (i, h, body))
+
+
+def review_block(unit):
+    """Compact revision text: a summary, the points that get asked, the terms, the lists."""
+    r = unit.get("review") or {}
+    if not r:
+        return ""
+    b = ['<section class="review" id="review">']
+    b.append('<div class="rev-head"><p class="rev-k">المراجعة</p>'
+             '<p class="rev-legend"><span><mark class="imp imp-r">أحمر</mark> قاعدة شدد عليها المحاضر</span>'
+             '<span><mark class="imp imp-b">أزرق</mark> تعريف أو ضابط</span></p></div>')
+    if r.get("sum"):
+        b.append('<p class="rev-sum">%s</p>' % esc(r["sum"]))
+    terms = r.get("terms") or []
+    if terms:
+        b.append('<div class="rev-sec"><h3>المصطلحات</h3><div class="rev-terms">')
+        for t in terms:
+            b.append('<button class="term" type="button" aria-expanded="false">%s'
+                     '<span class="meaning" hidden>%s</span></button>'
+                     % (esc(t["t"]), esc(t["m"])))
+        b.append("</div></div>")
+    for sec in r.get("sections") or []:
+        b.append('<div class="rev-sec"><h3>%s</h3><ul class="rev-list">' % esc(sec["title"]))
+        for it in sec.get("items") or []:
+            f = it.get("f")
+            cls = ' class="f-%s"' % f if f else ""
+            b.append('<li%s>%s</li>' % (cls, esc(it["t"])))
+        b.append("</ul></div>")
+    b.append("</section>")
+    return "".join(b)
+
 
 
 def lesson_block(unit):
@@ -456,7 +490,10 @@ def unit_body(unit, idx, units, prefix, vprefix=None, nav_home="index.html", nav
     if unit.get("lead"):
         b.append('<p class="lead">%s</p>' % esc(unit["lead"]))
     b.append(video_block(unit, prefix, vprefix))
-    b.append(lesson_block(unit))
+    if unit.get("review"):
+        b.append(review_block(unit))
+    else:
+        b.append(lesson_block(unit))
     b.append(quiz_block(unit))
     b.append(written_block(unit))
     prev = (("%s.html" % units[idx - 1]["id"], "السابق", units[idx - 1]["title"])
