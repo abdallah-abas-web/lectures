@@ -60,6 +60,24 @@
     var resultText = document.getElementById('result-text');
     var again = document.getElementById('again');
     var unitPtsEl = document.getElementById('unit-points');
+    var lockLine = document.getElementById('lockline');
+    var qwrap = document.getElementById('qwrap');
+    var quizLocked = quiz.classList.contains('locked');
+
+    function setQuizLock(on) {
+      quizLocked = on;
+      quiz.classList.toggle('locked', on);
+      if (lockLine) lockLine.hidden = !on;
+      if (qwrap) qwrap.setAttribute('aria-hidden', on ? 'true' : 'false');
+      if (on) {
+        Array.prototype.slice.call(quiz.querySelectorAll('.opt')).forEach(function (o) { o.disabled = true; });
+      } else {
+        qs.forEach(function (q) {
+          if (q.classList.contains('done')) return;
+          Array.prototype.slice.call(q.querySelectorAll('.opt')).forEach(function (o) { o.disabled = false; });
+        });
+      }
+    }
 
     function paint() {
       var t = unitPoints(us, total);
@@ -98,7 +116,7 @@
       if (rec && rec.c != null) lock(q, rec.c, correct);
       opts.forEach(function (b, i) {
         b.addEventListener('click', function () {
-          if (q.classList.contains('done')) return;
+          if (quizLocked || q.classList.contains('done')) return;
           us.a[qi] = { c: i, ok: i === correct };
           lock(q, i, correct);
           paint();
@@ -143,7 +161,11 @@
         us.v = Math.max(us.v || 0, end ? end - start : v.duration || 0);
         save(state);
         if (watchedEl) watchedEl.textContent = 'تمت المشاهدة';
+        setQuizLock(false);
       }
+
+      var needed = end ? end - start : 0;
+      if (us.done || (needed && (us.v || 0) >= needed - 0.6)) setQuizLock(false);
 
       v.addEventListener('loadedmetadata', function () {
         var dur = end ? end : v.duration;

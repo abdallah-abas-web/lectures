@@ -1,44 +1,42 @@
 #!/usr/bin/env python3
-"""Build the static study site from the per-course data files.
+"""Build the study site from the per-course data files.
 
 Content lives in data/courses.json and data/<slug>/{course.json,units/*.json}.
 Adding a lecture means adding a folder plus one entry, then running this script.
+
+  python3 build.py                     # build every course into courses/
+  python3 build.py --preview u01 --out preview
 """
+import argparse
 import html
 import json
-import os
+import os, re
 import shutil
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(ROOT, "data")
 OUT = os.path.join(ROOT, "courses")
 AR = "٠١٢٣٤٥٦٧٨٩"
+PER_Q = 10
+BONUS = 20
 
 
 def ar(n):
     return "".join(AR[int(c)] if c.isdigit() else c for c in str(n))
 
 
-def minutes(sec):
-    m = int(round(sec / 60.0))
-    if sec < 60:
-        return "أقل من دقيقة"
-    if m == 1:
-        return "دقيقة"
-    if m == 2:
-        return "دقيقتان"
-    if 2 <= m <= 10:
-        return ar(m) + " دقائق"
-    return ar(m) + " دقيقة"
-
-
-def mmss(sec):
-    sec = int(round(sec))
-    return ar("%d:%02d" % (sec // 60, sec % 60))
-
-
 def esc(t):
     return html.escape(str(t), quote=True)
+
+
+def plural_points(n):
+    if n == 1:
+        return "نقطة واحدة"
+    if n == 2:
+        return "نقطتان"
+    if 3 <= n <= 10:
+        return ar(n) + " نقاط"
+    return ar(n) + " نقطة"
 
 
 HEAD = """<!doctype html>
@@ -48,8 +46,9 @@ HEAD = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
-<link rel="stylesheet" href="{fonts}">
-<link rel="stylesheet" href="{css}">
+<meta name="theme-color" content="#0f4d45">
+<link rel="stylesheet" href="{p}assets/fonts.css">
+<link rel="stylesheet" href="{p}assets/style.css">
 <script>
 try {{ var t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t); }} catch (e) {{}}
 </script>
@@ -64,176 +63,210 @@ TOP = """<header class="top">
 </header>
 """
 
-FOOT = """<p class="foot">{foot}</p>
-</div>
-<script src="{js}"></script>
+FOOT = """</div>
+<script src="{p}assets/app.js"></script>
 </body>
 </html>
 """
 
 
-def page(path, title, desc, body, css, js, home, home_label, foot):
-    out = HEAD.format(title=esc(title), desc=esc(desc), css=css, fonts=css.replace("style.css", "fonts.css"))
+def page(path, title, desc, body, prefix, home, home_label):
+    out = HEAD.format(title=esc(title), desc=esc(desc), p=prefix)
     if home:
         out += TOP.format(home=home, home_label=home_label)
     out += body
-    out += FOOT.format(foot=esc(foot) if foot else "", js=js)
+    out += FOOT.format(p=prefix)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         f.write(out)
 
 
-def unit_body(course, unit, idx, units, part_labels):
-    v = unit["video"]
-    part = course["parts"][v["part"] - 1]
-    start, end = float(v["start"]), float(v["end"])
-    poster = "../../video/posters/%s.jpg" % unit["id"]
+def video_block(unit, prefix, vprefix=None):
+    vprefix = prefix if vprefix is None else vprefix
+    v = unit.get("video") or {}
+    if not v.get("file"):
+        return ""
+    start = float(v.get("start") or 0)
+    end = float(v.get("end") or 0)
+    poster = vprefix + "video/posters/%s.jpg" % unit["id"]
     poster_attr = ' poster="%s"' % poster if os.path.exists(
         os.path.join(ROOT, "video", "posters", unit["id"] + ".jpg")) else ""
-    b = []
-    b.append('<p class="station">%s</p>' % esc(unit["station"]))
-    b.append("<h1>%s</h1>" % esc(unit["title"]))
-    if unit.get("lead"):
-        b.append('<p class="lead">%s</p>' % esc(unit["lead"]))
-    b.append('<section class="player">')
-    b.append('<div class="frame">')
-    b.append(
-        '<video id="video" controls playsinline preload="metadata" src="../../%s" data-start="%.2f" data-end="%.2f"%s></video>'
-        % (part["file"], start, end, poster_attr)
+    return (
+        '<section class="player">'
+        '<div class="frame16">'
+        '<video id="video" controls playsinline preload="metadata" src="%s%s" data-start="%.2f" data-end="%.2f"%s></video>'
+        "</div>"
+        '<div class="playerbar">'
+        '<button class="btn ghost" id="replay" type="button">أعد المشاهدة</button>'
+        '<span class="watched" id="watched">لم تشاهد بعد</span>'
+        "</div></section>"
+        % (vprefix, v["file"], start, end, poster_attr)
     )
-    b.append("</div>")
-    b.append('<div class="playerbar">')
-    b.append('<button class="btn" id="play" type="button">شاهد المحطة</button>')
-    b.append(
-        '<span class="range">%s، من %s إلى %s</span>'
-        % (esc(part["label"]), mmss(start), mmss(end))
-    )
-    b.append("</div></section>")
 
-    b.append('<section class="quiz" id="quiz">')
+
+def lesson_block(unit):
+    lesson = unit.get("lesson") or []
+    if not lesson:
+        return ""
+    b = ['<div class="sep"><span>الدرس</span></div>', '<article class="book">']
+    for block in lesson:
+        if "h" in block:
+            b.append("<h2>%s</h2>" % esc(block["h"]))
+        elif "p" in block:
+            b.append("<p>%s</p>" % esc(block["p"]))
+        elif "list" in block:
+            b.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(x) for x in block["list"]))
+    b.append("</article>")
+    return "".join(b)
+
+
+def quiz_block(unit):
+    qs = unit.get("questions") or []
+    if not qs:
+        return ""
+    has_video = bool((unit.get("video") or {}).get("file"))
+    b = ['<section class="quiz%s" id="quiz" data-unit="%s" data-total="%d">'
+         % ("" if not has_video else " locked", unit["id"], len(qs))]
     b.append('<div class="quizhead"><h2>اختبار المحطة</h2>')
-    b.append('<p class="score" id="score" aria-live="polite">٠ من %s</p></div>' % ar(len(unit["questions"])))
-    for qi, q in enumerate(unit["questions"], 1):
+    b.append('<p class="score" id="score" aria-live="polite">٠ من %s</p></div>' % ar(len(qs)))
+    if has_video:
+        b.append('<p class="lockline" id="lockline">يفتح الاختبار عند نهاية المقطع.</p>')
+    b.append('<div class="meter"><i id="qbar"></i></div>')
+    b.append(
+        '<p class="hint">%s لكل إجابة صحيحة، و%s عند إكمال أسئلة المحطة. مجموعك في المحطة: <span id="unit-points">٠</span>.</p>'
+        % (plural_points(PER_Q), plural_points(BONUS))
+    )
+    b.append('<div class="qwrap" id="qwrap">')
+    for qi, q in enumerate(qs, 1):
         b.append('<article class="q" data-correct="%d">' % q["correct"])
         b.append("<p>%s %s</p>" % (ar(qi) + ".", esc(q["q"])))
         b.append('<div class="opts">')
         for oi, o in enumerate(q["options"]):
-            b.append(
-                '<button class="opt" type="button" data-i="%d">%s</button>' % (oi, esc(o))
-            )
+            b.append('<button class="opt" type="button" data-i="%d">%s</button>' % (oi, esc(o)))
         b.append("</div>")
         b.append('<p class="why" hidden>%s</p>' % esc(q["why"]))
         b.append("</article>")
     b.append(
         '<div class="result" id="result" hidden><p id="result-text"></p>'
-        '<button class="btn ghost" id="again" type="button">أعد المحاولة</button></div>'
+        '<button class="btn ghost" id="again" type="button">أعد الاختبار</button></div>'
     )
+    b.append("</div>")
     b.append("</section>")
+    return "".join(b)
 
+
+def unit_body(unit, idx, units, prefix, vprefix=None):
+    b = ['<p class="station">%s</p>' % esc(unit["station"]), "<h1>%s</h1>" % esc(unit["title"])]
+    if unit.get("lead"):
+        b.append('<p class="lead">%s</p>' % esc(unit["lead"]))
+    b.append(video_block(unit, prefix, vprefix))
+    b.append(lesson_block(unit))
+    b.append(quiz_block(unit))
     nav = ['<nav class="pager">']
     if idx > 0:
-        prev = units[idx - 1]
-        nav.append('<a href="%s.html">السابق: %s</a>' % (prev["id"], esc(prev["title"])))
+        nav.append('<a href="%s.html">السابق: %s</a>' % (units[idx - 1]["id"], esc(units[idx - 1]["title"])))
     else:
         nav.append('<a href="index.html">كل المحطات</a>')
     if idx < len(units) - 1:
-        nxt = units[idx + 1]
-        nav.append('<a href="%s.html">التالي: %s</a>' % (nxt["id"], esc(nxt["title"])))
+        nav.append('<a href="%s.html">التالي: %s</a>' % (units[idx + 1]["id"], esc(units[idx + 1]["title"])))
     else:
         nav.append('<a href="index.html">كل المحطات</a>')
     nav.append("</nav>")
     b.append("".join(nav))
-    return "\n".join(b)
+    return "".join(b)
 
 
-def main():
+def course_body(course, units):
+    total = len(units)
+    max_points = sum(len(u["questions"]) * PER_Q + BONUS for u in units if u.get("questions"))
+    b = ['<p class="station">%s</p>' % esc(course.get("subtitle", "")), "<h1>%s</h1>" % esc(course["title"])]
+    if course.get("source"):
+        b.append('<p class="lead">%s</p>' % esc(course["source"]))
+    b.append('<section class="progress-card" id="course-progress">')
+    b.append('<div class="progress-top"><strong id="course-label">٠ من %s محطات</strong>' % ar(total))
+    b.append('<span><span id="course-points">٠</span> من %s</span></div>' % plural_points(max_points))
+    b.append('<div class="meter"><i id="course-bar"></i></div>')
+    b.append('<div class="progress-foot">')
+    b.append('<a class="btn" id="continue" href="#" hidden>أكمل من حيث توقفت</a></div></section>')
+    b.append('<ul class="units">')
+    for i, u in enumerate(units):
+        b.append(
+            '<li><a href="%s.html" data-unit="%s" data-questions="%d">'
+            '<span class="badge">%s</span>'
+            '<span class="body"><span class="t">%s</span><span class="m">%s أسئلة</span></span>'
+            '<span class="status">لم تبدأ</span></a></li>'
+            % (u["id"], u["id"], len(u.get("questions") or []), ar(i), esc(u["title"]), ar(len(u.get("questions") or [])))
+        )
+    b.append("</ul>")
+    return "".join(b)
+
+
+def load_course(slug):
+    cdir = os.path.join(DATA, slug)
+    course = json.load(open(os.path.join(cdir, "course.json"), encoding="utf-8"))
+    units = []
+    for uid in course["units"]:
+        path = os.path.join(cdir, "units", uid + ".json")
+        if os.path.exists(path):
+            units.append(json.load(open(path, encoding="utf-8")))
+    return course, units
+
+
+def build_all():
     courses = json.load(open(os.path.join(DATA, "courses.json"), encoding="utf-8"))
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     os.makedirs(OUT, exist_ok=True)
-
-    # index
-    cards = []
+    cards, n_units, n_q = [], 0, 0
     for c in courses:
+        course, units = load_course(c["slug"])
         cards.append(
-            '<a class="course" href="courses/%s/index.html"><h2>%s</h2><p>%s</p>'
-            '<p>%s وحدة</p></a>' % (c["slug"], esc(c["title"]), esc(c["summary"]), ar(c["units"]))
+            '<a class="course" href="courses/%s/index.html"><h2>%s</h2><p>%s</p><p>%s محطات</p></a>'
+            % (c["slug"], esc(course["title"]), esc(c.get("source", "")), ar(len(units)))
         )
-    body = ('<h1>المحاضرات</h1><p class="lead">كل محاضرة مقسمة إلى محطات، '
-            'لكل محطة فيديو واختبار.</p>'
-            '<div style="display:grid;gap:14px">%s</div>' % "".join(cards))
-    page(
-        os.path.join(ROOT, "index.html"),
-        "المحاضرات",
-        "محاضرات مشروحة بالفيديو مع اختبار بعد كل محطة.",
-        body,
-        "assets/style.css",
-        "assets/app.js",
-        "",
-        "",
-        "",
-    )
-
-    total_units = 0
-    total_q = 0
-    for c in courses:
-        slug = c["slug"]
-        cdir = os.path.join(DATA, slug)
-        course = json.load(open(os.path.join(cdir, "course.json"), encoding="utf-8"))
-        units = []
-        for uid in course["units"]:
-            units.append(json.load(open(os.path.join(cdir, "units", uid + ".json"), encoding="utf-8")))
-        odir = os.path.join(OUT, slug)
-        os.makedirs(odir, exist_ok=True)
-
-        rows = []
+        odir = os.path.join(OUT, c["slug"])
+        page(os.path.join(odir, "index.html"), course["title"], course.get("source", ""),
+             course_body(course, units), "../../", "../../index.html", "كل المحاضرات")
         for i, u in enumerate(units):
-            v = u["video"]
-            span = float(v["end"]) - float(v["start"])
-            rows.append(
-                '<li><a href="%s.html"><span class="badge">%s</span>'
-                '<span class="t">%s</span>'
-                '<span class="m">%s، %s أسئلة</span></a></li>'
-                % (
-                    u["id"],
-                    ar(i),
-                    esc(u["title"]),
-                    minutes(span),
-                    ar(len(u["questions"])),
-                )
-            )
-            total_q += len(u["questions"])
-        total_units += len(units)
-        cbody = '<p class="station">%s</p><h1>%s</h1><p class="lead">%s</p><ul class="units">%s</ul>' % (
-            esc(course.get("subtitle", "")),
-            esc(course["title"]),
-            esc(course.get("source", "")),
-            "".join(rows),
-        )
-        page(
-            os.path.join(odir, "index.html"),
-            course["title"],
-            course.get("source", ""),
-            cbody,
-            "../../assets/style.css",
-            "../../assets/app.js",
-            "../../index.html",
-            "كل المحاضرات",
-            "",
-        )
-        for i, u in enumerate(units):
-            page(
-                os.path.join(odir, u["id"] + ".html"),
-                "%s | %s" % (u["title"], course["title"]),
-                u.get("lead", ""),
-                unit_body(course, u, i, units, [p["label"] for p in course["parts"]]),
-                "../../assets/style.css",
-                "../../assets/app.js",
-                "index.html",
-                course["title"],
-                "",
-            )
-    print("units: %d, questions: %d" % (total_units, total_q))
+            page(os.path.join(odir, u["id"] + ".html"), "%s | %s" % (u["title"], course["title"]),
+                 u.get("lead", ""), unit_body(u, i, units, "../../"),
+                 "../../", "index.html", course["title"])
+            n_q += len(u.get("questions") or [])
+        n_units += len(units)
+    page(os.path.join(ROOT, "index.html"), "المحاضرات",
+         "محاضرات مشروحة بالفيديو، لكل محطة درس واختبار.",
+         '<h1>المحاضرات</h1><p class="lead">كل محاضرة مقسمة إلى محطات، ولكل محطة فيديو ودرس واختبار.</p>'
+         '<div style="display:grid;gap:14px">%s</div>' % "".join(cards),
+         "", "", "")
+    print("units: %d, questions: %d" % (n_units, n_q))
+
+
+def build_preview(slug, unit_id, outdir):
+    course, units = load_course(slug)
+    unit = [u for u in units if u["id"] == unit_id][0]
+    idx = units.index(unit)
+    odir = os.path.join(ROOT, outdir)
+    os.makedirs(odir, exist_ok=True)
+    adir = os.path.join(odir, "assets")
+    if os.path.isdir(adir):
+        shutil.rmtree(adir)
+    shutil.copytree(os.path.join(ROOT, "assets"), adir)
+    out = os.path.join(odir, "index.html")
+    page(out, "%s | %s" % (unit["title"], course["title"]),
+         unit.get("lead", ""), unit_body(unit, idx, units, "", "../"), "", "#", course["title"])
+    html = open(out, encoding="utf-8").read()
+    html = re.sub(r'href="(?:\.\./)?u\d+\.html"', 'href="#"', html)
+    open(out, "w", encoding="utf-8").write(html)
+    print("preview: %s/index.html" % outdir)
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--preview", help="unit id to build alone")
+    ap.add_argument("--course", default="money-and-banking")
+    ap.add_argument("--out", default="preview")
+    a = ap.parse_args()
+    if a.preview:
+        build_preview(a.course, a.preview, a.out)
+    else:
+        build_all()

@@ -90,8 +90,8 @@ h1 { font-size: clamp(24px, 5.2vw, 34px); line-height: 1.35; margin: 0 0 10px; f
 }
 .book h2:first-child { margin-top: 0; }
 .book p {
-  font-family: "Noto Naskh Arabic", "Cairo", serif;
-  font-size: 19.5px; line-height: 2.15; margin: 0 0 16px; text-align: justify;
+  font-family: "Cairo", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
+  font-size: 19.5px; line-height: 1.95; margin: 0 0 18px; text-align: justify;
 }
 .book .sep {
   display: flex; align-items: center; gap: 12px; margin: 34px 0 26px;
@@ -186,7 +186,7 @@ h1 { font-size: clamp(24px, 5.2vw, 34px); line-height: 1.35; margin: 0 0 10px; f
 @media (min-width: 900px) {
   .wrap { max-width: 860px; padding: 0 28px 100px; }
   body { font-size: 18px; }
-  .book p { font-size: 21px; }
+  .book p { font-size: 21px; line-height: 1.95; }
   .book h2 { font-size: 22px; }
 }
 
@@ -194,7 +194,14 @@ h1 { font-size: clamp(24px, 5.2vw, 34px); line-height: 1.35; margin: 0 0 10px; f
   body { font-size: 16px; }
   .wrap { padding: 0 14px 64px; }
   .q { padding: 15px; }
-  .book p { font-size: 18.5px; line-height: 2.05; }
+  .book p { font-size: 18.5px; line-height: 1.9; }
   .playerbar { justify-content: space-between; }
   .units .status { display: none; }
 }
+
+/* quiz lock */
+.lockline {
+  margin: 10px 0 0; font-size: 15px; color: var(--muted);
+}
+.quiz.locked .qwrap { opacity: .45; pointer-events: none; }
+.quiz.locked .meter { opacity: .45; }
