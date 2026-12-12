@@ -94,8 +94,7 @@ def page(path, title, desc, body, prefix, home, home_label):
 def video_block(unit, prefix, vprefix=None):
     vprefix = prefix if vprefix is None else vprefix
     v = unit.get("video") or {}
-    if not v.get("file"):
-        return ""
+    src = v.get("file") or ("video/p%s.mp4" % v.get("part", 1))
     start = float(v.get("start") or 0)
     end = float(v.get("end") or 0)
     poster = vprefix + "video/posters/%s.jpg" % unit["id"]
@@ -110,7 +109,7 @@ def video_block(unit, prefix, vprefix=None):
         '<button class="btn ghost" id="replay" type="button">أعد المشاهدة</button>'
         '<span class="watched" id="watched">لم تشاهد بعد</span>'
         "</div></section>"
-        % (vprefix, v["file"], start, end, poster_attr)
+        % (vprefix, src, start, end, poster_attr)
     )
 
 
@@ -134,7 +133,8 @@ def quiz_block(unit):
     qs = sorted(unit.get("questions") or [], key=lambda q: q.get("level", 1))
     if not qs:
         return ""
-    has_video = bool((unit.get("video") or {}).get("file"))
+    vv = unit.get("video") or {}
+    has_video = bool(vv.get("file") or vv.get("part"))
     b = ['<section class="quiz%s" id="quiz" data-unit="%s" data-total="%d">'
          % ("" if not has_video else " locked", unit["id"], len(qs))]
     b.append('<div class="quizhead"><h2>اختبار المحطة</h2>')
@@ -170,8 +170,8 @@ def unit_body(unit, idx, units, prefix, vprefix=None):
     if unit.get("lead"):
         b.append('<p class="lead">%s</p>' % esc(unit["lead"]))
     b.append(video_block(unit, prefix, vprefix))
-    b.append(quiz_block(unit))
     b.append(lesson_block(unit))
+    b.append(quiz_block(unit))
     nav = ['<nav class="pager">']
     if idx > 0:
         nav.append('<a href="%s.html">السابق: %s</a>' % (units[idx - 1]["id"], esc(units[idx - 1]["title"])))
