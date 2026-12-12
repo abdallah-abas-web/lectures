@@ -162,7 +162,7 @@ def step_html(step, i, terms, counts):
         else:
             raise SystemExit("cmp table in step %d: %d headers for %d cells"
                              % (i, len(cols), n))
-        lab = 36 if n == 3 else 32
+        lab = {2: 42, 3: 36, 4: 32}.get(n, 34)
         rest = (100 - lab) / (n - 1)
         cg = '<colgroup><col class="cmp-lab">%s</colgroup>' % (
             '<col>' * (n - 1))
