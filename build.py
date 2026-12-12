@@ -135,9 +135,11 @@ def asset_versions():
     return out
 
 
-def page(path, title, desc, body, prefix, home, home_label):
+def page(path, title, desc, body, prefix, home, home_label, note=None):
     full_title = title if title == SITE else "%s | %s" % (title, SITE)
     out = HEAD.format(title=esc(full_title), desc=esc(desc), p=prefix, **asset_versions())
+    if note:
+        out += "<!-- %s -->\n" % note
     if home:
         out += TOP.format(home=home, home_label=home_label, p=prefix,
                           brand_home=prefix + "index.html", site=esc(SITE),
@@ -515,6 +517,14 @@ def pager_html(prev, nxt):
 
 
 
+def booklet_note(unit):
+    b = unit.get("booklet")
+    if not b:
+        return None
+    return ("الملزمة: صفحة %s، السؤال المطبوع %s، ترتيبه في المقرر %s من %s"
+            % (b["page"], b["label"], ar(b["order"]), ar(b.get("total", 16))))
+
+
 def unit_body(unit, idx, units, prefix, vprefix=None, nav_home="index.html", nav_label="كل الدروس"):
     b = ['<p class="station">%s</p>' % esc(unit["station"]), "<h1>%s</h1>" % esc(unit["title"])]
     if unit.get("lead"):
@@ -745,7 +755,7 @@ def build_all():
                 page(os.path.join(cdir, u["id"] + ".html"),
                      "%s | %s" % (u["title"], course["title"]), u.get("lead", ""),
                      unit_body(u, i, units, "../../../", nav_home=up_href, nav_label=up_label),
-                     "../../../", up_href, up_label)
+                     "../../../", up_href, up_label, note=booklet_note(u))
                 n_q += len(u.get("questions") or [])
             n_units += len(units)
             # keep the old path alive with a redirect
