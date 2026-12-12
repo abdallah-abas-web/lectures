@@ -349,7 +349,7 @@
         var msg = t.correct === total ? 'إجابة كاملة، أتقنت هذا الدرس.' :
           (t.correct * 4 >= total * 3 ? 'مستوى جيد، راجع ما أخطأت فيه.' :
             (t.correct * 2 >= total ? 'تحتاج مراجعة هذا الدرس.' : 'أعد قراءة الدرس ثم أعد المحاولة.'));
-        resultText.textContent = 'أجبت ' + ar(t.correct) + ' من ' + ar(total) + '، ولك ' + pts(t.points) + '. ' + msg;
+        resultText.textContent = 'أجبت ' + ar(t.correct) + ' من ' + ar(total) + '، وحصلت على ' + pts(t.points) + '. ' + msg;
         resultEl.hidden = false;
       }
       us.best = Math.max(us.best || 0, t.correct);
@@ -666,7 +666,7 @@
         var msg = t.correct === total ? 'إجابة كاملة، أتقنت هذا الدرس.' :
           (t.correct * 4 >= total * 3 ? 'مستوى جيد، راجع ما أخطأت فيه.' :
             (t.correct * 2 >= total ? 'تحتاج مراجعة هذا الدرس.' : 'أعد قراءة الدرس ثم أعد المحاولة.'));
-        resultText.textContent = 'أجبت ' + ar(t.correct) + ' من ' + ar(total) + '، ولك ' + pts(t.points) + '. ' + msg;
+        resultText.textContent = 'أجبت ' + ar(t.correct) + ' من ' + ar(total) + '، وحصلت على ' + pts(t.points) + '. ' + msg;
         resultEl.hidden = false;
       }
       us.best = Math.max(us.best || 0, t.correct);
@@ -774,21 +774,23 @@
       var bits = pair.split(':');
       return { id: bits[0], n: parseInt(bits[1], 10) || 0 };
     });
+    var lessonIds = (course.getAttribute('data-lessons') || '').split(',').filter(Boolean);
+    if (!lessonIds.length) lessonIds = map.map(function (m) { return m.id; });
     var done = 0, points = 0, totalPoints = 0, firstOpen = null, lastHere = false;
     map.forEach(function (m) {
       var u = (cstate.units || {})[m.id] || { a: {} };
       var t = unitPoints(u, m.n);
       totalPoints += m.n * PER_Q + BONUS;
       points += t.points;
-      if (t.answered >= m.n && m.n > 0) done++;
+      if (t.answered >= m.n && m.n > 0 && lessonIds.indexOf(m.id) >= 0) done++;
       else if (!firstOpen) firstOpen = m.id;
       if (m.id === cstate.last) lastHere = true;
     });
-    var pct = map.length ? Math.round(100 * done / map.length) : 0;
+    var pct = lessonIds.length ? Math.round(100 * done / lessonIds.length) : 0;
     var fill = document.getElementById('course-bar');
     if (fill) fill.style.width = pct + '%';
     var label = document.getElementById('course-label');
-    if (label) label.textContent = 'الدروس المكتملة ' + ar(done) + ' من ' + ar(map.length);
+    if (label) label.textContent = 'الدروس المكتملة ' + ar(done) + ' من ' + ar(lessonIds.length);
     var pEl = document.getElementById('course-points');
     if (pEl) pEl.textContent = pts(points);
     var cont = document.getElementById('continue');

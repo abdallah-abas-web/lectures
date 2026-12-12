@@ -41,6 +41,16 @@ def plural_points(n):
     return ar(n) + " نقطة"
 
 
+def plural_q(n):
+    if n == 1:
+        return "سؤال واحد"
+    if n == 2:
+        return "سؤالان"
+    if 3 <= n <= 10:
+        return ar(n) + " أسئلة"
+    return ar(n) + " سؤالا"
+
+
 HEAD = """<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -265,9 +275,16 @@ def quiz_block(unit):
     qs = sorted(unit.get("questions") or [], key=lambda q: q.get("level", 1))
     if not qs:
         return ""
+    n_mc = sum(1 for q in qs if (q.get("type") or "mc") != "tf")
+    n_tf = len(qs) - n_mc
+    if n_mc and n_tf:
+        gate_note = ("%s: %s في الاختيار من متعدد، و%s صواب وخطأ، من الأسهل إلى الأصعب."
+                     % (plural_q(len(qs)), ar(n_mc), ar(n_tf)))
+    else:
+        gate_note = "%s، من الأسهل إلى الأصعب." % plural_q(len(qs))
     b = ['<section class="gate" id="gate" hidden>'
          '<p class="gate-title">الاختبار</p>'
-         '<p class="gate-note">عشر أسئلة، خمسة اختيار وخمسة صواب وخطأ، من الأسهل إلى الأصعب.</p>'
+         '<p class="gate-note">%s</p>' % gate_note,
          '<button class="btn" id="enter-quiz" type="button">ادخل الاختبار</button></section>']
     b.append('<section class="quiz" id="quiz" hidden data-unit="%s" data-total="%d">' % (unit["id"], len(qs)))
     b.append('<div class="quizhead"><h2>الاختبار</h2>')
@@ -355,7 +372,7 @@ def written_block(unit):
         '<textarea id="w-answer" rows="6" spellcheck="false"></textarea></label>'
         '<div class="w-suggest" id="w-suggest" hidden></div>'
         '<div class="w-foot"><span class="w-saved" id="w-saved" hidden>محفوظ في هذا المتصفح</span>'
-        '<span class="w-note">لا يدخل هذا السؤال في الاختبار ولا في النقاط، ويحفظ وحده.</span></div>'
+        '<span class="w-note">هذا السؤال لا يدخل في الاختبار ولا في النقاط، وتُحفظ إجابته وحدها.</span></div>'
         '<script type="application/json" id="w-vocab">%s</script>'
         '</section></div>'
         % (" hidden" if (unit.get("questions") or []) else "", unit["id"],
@@ -367,7 +384,7 @@ def channel_block():
     return (
         '<section class="channel">'
         '<p class="channel-k">قناة الواتساب</p>'
-        '<p class="channel-t">رجاءً انضم إلى القناة لتصلك تحديثات المحاضرات أولًا.</p>'
+        '<p class="channel-t">انضم إلى القناة لتصلك تحديثات المحاضرات.</p>'
         '<a class="btn channel-btn" href="%s" target="_blank" rel="noopener">انضم إلى القناة</a>'
         '</section>' % CHANNEL)
 
@@ -415,17 +432,18 @@ def plural_lesson(n):
     return "%s درسا" % ar(n)
 
 
-def progress_card(units):
+def progress_card(units, lesson_ids=None):
     max_points = sum(len(u["questions"]) * PER_Q + BONUS for u in units if u.get("questions"))
     data_map = ",".join("%s:%d" % (u["id"], len(u.get("questions") or [])) for u in units)
+    lessons = [uid for uid in (lesson_ids if lesson_ids is not None else [u["id"] for u in units])]
     return (
-        '<section class="progress-card" id="course-progress" data-map="%s">'
+        '<section class="progress-card" id="course-progress" data-map="%s" data-lessons="%s">'
         '<div class="progress-top"><strong id="course-label">الدروس المكتملة ٠ من %s</strong>'
         '<span><span id="course-points">٠</span> من %s</span></div>'
         '<div class="meter"><i id="course-bar"></i></div>'
         '<div class="progress-foot"><a class="btn" id="continue" href="#" hidden>أكمل من حيث توقفت</a></div>'
         '</section>'
-        % (data_map, ar(len(units)), plural_points(max_points))
+        % (data_map, ",".join(lessons), ar(len(lessons)), plural_points(max_points))
     )
 
 
@@ -433,10 +451,10 @@ def row_html(u, badge, href_prefix=""):
     return (
         '<li><a href="%s%s.html" data-unit="%s" data-questions="%d">'
         '<span class="badge">%s</span>'
-        '<span class="body"><span class="t">%s</span><span class="m">%s أسئلة</span></span>'
+        '<span class="body"><span class="t">%s</span><span class="m">%s</span></span>'
         '<span class="status">لم تبدأ</span></a></li>'
         % (href_prefix, u["id"], u["id"], len(u.get("questions") or []), badge, esc(u["title"]),
-           ar(len(u.get("questions") or [])))
+           plural_q(len(u.get("questions") or [])))
     )
 
 
@@ -477,13 +495,14 @@ def year_body(year, loaded):
     b.append('<ul class="books">')
     for (c, course, units) in loaded:
         n_lec = len(course.get("lectures") or [])
+        n_lesson = sum(len(lec.get("units") or []) for lec in (course.get("lectures") or [])) or len(units)
         b.append(
             '<li><a href="%s/index.html">'
             '<img class="cover" src="../../%s" alt="غلاف %s" width="96" height="128">'
             '<span class="body"><span class="t">%s</span>'
             '<span class="m">%s، %s</span></span></a></li>'
             % (c["slug"], c.get("cover", ""), esc(course["title"]), esc(course["title"]),
-               plural_lect(n_lec) if n_lec else "لا محاضرات", plural_lesson(len(units)))
+               plural_lect(n_lec) if n_lec else "لا محاضرات", plural_lesson(n_lesson))
         )
     b.append("</ul>")
     return "".join(b)
@@ -498,7 +517,8 @@ def subject_body(c, course, units):
     if c.get("cover"):
         b.append('<img class="subject-cover" src="../../../%s" alt="غلاف %s" width="180" height="240">'
                  % (c["cover"], esc(course["title"])))
-    b.append(progress_card(units))
+    lesson_ids = [uid for lec in (course.get("lectures") or []) for uid in lec.get("units") or []]
+    b.append(progress_card(units, lesson_ids))
     intro = course.get("intro")
     if intro and intro in by_id:
         b.append('<ul class="units units-intro">%s</ul>' % row_html(by_id[intro], "مقدمة"))
@@ -556,7 +576,10 @@ def build_all():
     for y in years:
         loaded = by_year.get(y["id"]) or []
         if loaded:
-            total = sum(len(us) for (c, co, us) in loaded)
+            total = sum(
+                sum(len(lec.get("units") or []) for lec in (co.get("lectures") or [])) or len(us)
+                for (c, co, us) in loaded
+            )
             cards.append(
                 '<a class="course" href="years/%s/index.html"><h2>%s</h2><p>%s</p><p>%s</p></a>'
                 % (y["id"], esc(y["title"]), "، ".join(esc(co["title"]) for (c, co, us) in loaded), plural_lesson(total))
