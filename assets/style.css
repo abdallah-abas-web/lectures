@@ -673,3 +673,25 @@ table.cmp tbody th[scope="row"] { background: var(--card); font-weight: 600; }
   :root:not([data-theme="light"]) .imp-band.imp-r { background: rgba(179, 38, 30, .26); }
   :root:not([data-theme="light"]) .imp-band.imp-b { background: rgba(31, 95, 168, .3); }
 }
+
+/* memorisation drill */
+.drill { max-width: 66ch; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: var(--shadow); }
+.drill-list { list-style: none; margin: 0 0 16px; padding: 0; counter-reset: d; }
+.drill-item { display: flex; gap: 10px; align-items: baseline; padding: 9px 0; border-bottom: 1px dashed var(--line); color: var(--muted); font-size: 15.5px; }
+.drill-item .d-num { color: var(--gold); font-weight: 700; min-width: 1.4em; }
+.drill-item.open { color: var(--ink); font-weight: 600; }
+.drill-item.done { color: var(--ink); }
+.drill-item.done .d-body { line-height: 1.9; }
+.drill-now { margin: 0 0 10px; color: var(--muted); font-size: 14.5px; }
+.drill-slots { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.slot { font-size: 17px; color: var(--muted); border-bottom: 1px dotted var(--muted); padding: 0 2px; min-width: 1.6em; text-align: center; }
+.slot-first { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--gold); }
+.drill-result { margin: 12px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--gold-bg); border: 1px solid var(--line); }
+.drill-line { margin: 0 0 8px; line-height: 2; font-size: 16px; }
+.drill-good { color: var(--ink); }
+.drill-sum { margin: 0; color: var(--muted); font-size: 14.5px; }
+.mk { border-radius: 4px; padding: 1px 3px; }
+.mk-ok { background: rgba(60, 140, 90, .16); }
+.mk-bad { background: rgba(190, 70, 60, .18); text-decoration: line-through; }
+.mk-miss { background: rgba(189, 157, 96, .22); }
+.drill-score { margin: 12px 0 0; font-weight: 700; color: var(--ink); }

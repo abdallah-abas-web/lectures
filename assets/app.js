@@ -311,226 +311,194 @@
     paintSteps();
   }
 
-  /* ---------- written question ---------- */
-  var written = document.getElementById('written');
-  if (written) {
-    var wId = written.getAttribute('data-unit');
-    var wState = load();
-    var wUnit = unitState(wState, wId);
-    var area = document.getElementById('w-answer');
-    var saved = document.getElementById('w-saved');
-    var saveTimer = null;
+  /* ---------- memorisation drill ---------- */
+  (function () {
+    var box = document.getElementById('drill');
+    if (!box) return;
+    var uid = box.getAttribute('data-unit');
+    var listEl = document.getElementById('drill-list');
+    var nowEl = document.getElementById('drill-now');
+    var slotsEl = document.getElementById('drill-slots');
+    var input = document.getElementById('drill-input');
+    var submit = document.getElementById('drill-submit');
+    var resultEl = document.getElementById('drill-result');
+    var workEl = document.getElementById('drill-work');
+    var finalWrap = document.getElementById('drill-final-wrap');
+    var finalInput = document.getElementById('drill-final-input');
+    var finalBtn = document.getElementById('drill-final');
+    var scoreEl = document.getElementById('drill-score');
+    var revealBtn = document.getElementById('drill-reveal');
+    var answerEl = document.getElementById('drill-answer');
 
-    /* word suggestions drawn from this lesson's own wording */
-    var suggest = document.getElementById('w-suggest');
-    var vocabEl = document.getElementById('w-vocab');
-    var vocab = [];
-    try { vocab = JSON.parse(vocabEl ? vocabEl.textContent : '[]') || []; } catch (e) { vocab = []; }
-    var modelEl = document.getElementById('w-model');
-    var modelText = '';
-    try { modelText = JSON.parse(modelEl ? modelEl.textContent : '""') || ''; } catch (e) { modelText = ''; }
-    var modelWords = modelText.split(/\s+/).filter(Boolean);
+    var sents = [];
+    try { sents = JSON.parse(document.getElementById('drill-sentences').textContent) || []; } catch (e) { sents = []; }
+    if (!sents.length) return;
 
-    function currentWord() {
-      if (!area) return '';
-      var upto = area.value.slice(0, area.selectionStart);
-      var m = upto.match(/[\u0600-\u06FF]+$/);
-      return m ? m[0] : '';
-    }
+    var st = load();
+    var unit = unitState(st, uid);
+    unit.drill = unit.drill || { done: {}, at: 0 };
 
-    function normAr(t) {
+    function norm(t) {
       return String(t)
         .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
         .replace(/[\u0623\u0625\u0622]/g, '\u0627')
         .replace(/\u0629/g, '\u0647')
-        .replace(/\u0649/g, '\u064A');
+        .replace(/\u0649/g, '\u064A')
+        .replace(/[^\u0621-\u064A0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
     }
+    function words(t) { return norm(t).split(' ').filter(Boolean); }
 
-    /* the next words the booklet itself uses after what has been typed */
-    function nextPhrases() {
-      if (!area || modelWords.length < 2) return [];
-      var upto = normAr(area.value.slice(0, area.selectionStart)).replace(/\s+/g, ' ').trim();
-      if (!upto) return [];
-      var typed = upto.split(' ').slice(-3);
-      var out = [];
-      for (var n = typed.length; n >= 1; n--) {
-        var tail = typed.slice(-n).join(' ');
-        for (var i = 0; i + n < modelWords.length; i++) {
-          if (normAr(modelWords.slice(i, i + n).join(' ')) !== tail) continue;
-          var nxt = modelWords.slice(i + n, i + n + 2).join(' ');
-          if (nxt && out.indexOf(nxt) < 0) out.push(nxt);
-          if (out.length >= 3) break;
+    function paintList() {
+      listEl.innerHTML = '';
+      sents.forEach(function (s, i) {
+        var li = document.createElement('li');
+        var open = i === unit.drill.at && !unit.drill.done[i];
+        li.className = 'drill-item' + (unit.drill.done[i] ? ' done' : '') + (open ? ' open' : '');
+        var n = document.createElement('span');
+        n.className = 'd-num';
+        n.textContent = ar(i + 1);
+        var body = document.createElement('span');
+        body.className = 'd-body';
+        if (unit.drill.done[i]) {
+          body.textContent = s;
+        } else if (open) {
+          body.textContent = 'الجملة الحالية';
+        } else {
+          body.textContent = 'مقفلة';
         }
-        if (out.length >= 3) break;
-      }
-      return out.slice(0, 3);
-    }
-
-    function hideSuggestions() {
-      if (suggest) { suggest.hidden = true; suggest.innerHTML = ''; }
-    }
-
-    function paintSuggestions() {
-      if (!suggest) return;
-      var word = currentWord();
-      var phrases = nextPhrases();
-      var hits = [];
-      if (word.length >= 2) {
-        hits = vocab.filter(function (v) {
-          if (normAr(v).indexOf(normAr(word)) === 0) return true;
-          return normAr(v).split(' ').some(function (part) { return part.indexOf(normAr(word)) === 0; });
-        }).slice(0, 4);
-      } else if (!area.value.trim() && vocab.length) {
-        hits = vocab.slice(0, 3);
-      }
-      if (!phrases.length && !hits.length) {
-        /* nothing follows what he typed: offer lesson words he has not used yet */
-        var typedNorm = normAr(area.value).replace(/\s+/g, ' ');
-        hits = vocab.filter(function (v) { return typedNorm.indexOf(normAr(v)) < 0; }).slice(0, 3);
-        if (!hits.length) { hideSuggestions(); return; }
-      }
-      suggest.innerHTML = '';
-      phrases.forEach(function (ph) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'w-chip w-chip-next';
-        b.textContent = ph;
-        b.title = 'الكلمة التالية من نص الدرس';
-        b.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
-        b.addEventListener('click', function () { insertPhrase(ph); });
-        suggest.appendChild(b);
+        li.appendChild(n);
+        li.appendChild(body);
+        listEl.appendChild(li);
       });
-      hits.forEach(function (h) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'w-chip';
-        b.textContent = h;
-        b.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
-        b.addEventListener('click', function () { insertWord(h); });
-        suggest.appendChild(b);
+    }
+
+    function paintSlots() {
+      var i = unit.drill.at;
+      var s = sents[i];
+      if (!s) return;
+      var ws = s.split(/\s+/);
+      nowEl.textContent = 'الجملة ' + ar(i + 1) + ' من ' + ar(sents.length);
+      slotsEl.innerHTML = '';
+      ws.forEach(function (w, k) {
+        var sp = document.createElement('span');
+        if (k === 0) {
+          sp.className = 'slot slot-first';
+          sp.textContent = w;
+        } else {
+          sp.className = 'slot';
+          sp.textContent = '…';
+        }
+        slotsEl.appendChild(sp);
       });
-      suggest.hidden = false;
     }
 
-    /* a continuation goes after the word just typed, it does not replace it */
-    function insertPhrase(phrase) {
-      if (!area) return;
-      var start = area.selectionStart;
-      var before = area.value.slice(0, start);
-      var after = area.value.slice(start);
-      var tail = after.match(/^[\u0600-\u06FF]*/)[0];
-      var joined = before + phrase + ' ' + after.slice(tail.length);
-      area.value = joined;
-      var pos = (before + phrase + ' ').length;
-      area.focus();
-      area.setSelectionRange(pos, pos);
-      wUnit.w = area.value;
-      save(wState);
-      if (saved) saved.hidden = false;
-      hideSuggestions();
-    }
+    function markWord(ok) { return ok ? 'ok' : 'bad'; }
 
-    function insertWord(phrase) {
-      if (!area) return;
-      var start = area.selectionStart;
-      var before = area.value.slice(0, start);
-      var m = before.match(/[\u0600-\u06FF]+$/);
-      var keepPart = m ? before.slice(0, before.length - m[0].length) : before;
-      var tail = area.value.slice(start).match(/^[\u0600-\u06FF]*/)[0];
-      var after = area.value.slice(start + tail.length);
-      var joined = keepPart + phrase + ' ' + after;
-      area.value = joined;
-      var pos = (keepPart + phrase + ' ').length;
-      area.focus();
-      area.setSelectionRange(pos, pos);
-      wUnit.w = area.value;
-      save(wState);
-      if (saved) saved.hidden = false;
-      hideSuggestions();
-    }
-
-    if (area) {
-      area.addEventListener('input', paintSuggestions);
-      area.addEventListener('click', paintSuggestions);
-      area.addEventListener('keyup', function (e) {
-        if (e.key === 'Escape') hideSuggestions();
-      });
-      area.addEventListener('blur', function () { setTimeout(hideSuggestions, 150); });
-      area.value = wUnit.w || '';
-      paintSuggestions();
-      area.addEventListener('input', function () {
-        wUnit.w = area.value;
-        if (saved) saved.hidden = true;
-        clearTimeout(saveTimer);
-        saveTimer = setTimeout(function () {
-          save(wState);
-          if (saved) saved.hidden = false;
-        }, 500);
-      });
-      area.addEventListener('blur', function () { save(wState); if (saved) saved.hidden = false; });
-    }
-
-    /* review: feedback on what he wrote, then the model wording only if he asks for it */
-    var reviewBtn = document.getElementById('w-review');
-    var feedback = document.getElementById('w-feedback');
-    var showModel = document.getElementById('w-show-model');
-    var modelWrap = document.getElementById('w-model-wrap');
-    var modelTextEl = document.getElementById('w-model-text');
-
-    function keyWords() {
-      var seen = {};
+    function check(sentence, typed) {
+      var model = words(sentence), mine = words(typed);
       var out = [];
-      modelWords.forEach(function (w) {
-        var n = normAr(w).replace(/[^\u0621-\u064A]/g, '');
-        if (n.length < 4 || seen[n]) return;
-        seen[n] = 1;
-        out.push(w);
-      });
-      return out.slice(0, 12);
+      var n = Math.max(model.length, mine.length);
+      var right = 0;
+      for (var i = 0; i < n; i++) {
+        var m = model[i], t = mine[i];
+        if (m && t && m === t) { out.push({ w: t, s: 'ok' }); right++; }
+        else if (m && t) out.push({ w: t, s: 'bad', want: m });
+        else if (t) out.push({ w: t, s: 'bad', want: '' });
+        else out.push({ w: m, s: 'miss' });
+      }
+      return { marks: out, right: right, total: model.length };
     }
 
-    function review() {
-      if (!area || !feedback) return;
-      var typed = area.value.trim();
-      if (!typed) {
-        feedback.textContent = 'اكتب إجابتك أولا، ثم اطلب المراجعة.';
-        feedback.hidden = false;
-        return;
-      }
-      var words = typed.split(/\s+/).filter(Boolean);
-      var body = normAr(typed);
-      var keys = keyWords();
-      var missed = keys.filter(function (k) { return body.indexOf(normAr(k)) < 0; });
-      var used = keys.length - missed.length;
-      var msg = '';
-      if (words.length < 12) {
-        msg = 'إجابتك قصيرة: اشرح الفكرة أولا، ثم اضبطها بمثال من الدرس.';
-      } else if (used * 2 < keys.length) {
-        msg = 'الفكرة تحتاج كلمات الدرس نفسها، لا مرادفاتها.';
+    function showResult(res, sentence) {
+      resultEl.innerHTML = '';
+      var your = document.createElement('p');
+      your.className = 'drill-line';
+      your.appendChild(document.createTextNode('ما كتبته: '));
+      res.marks.forEach(function (m) {
+        var sp = document.createElement('span');
+        sp.className = 'mk mk-' + m.s;
+        sp.textContent = m.w + ' ';
+        if (m.s === 'miss') sp.textContent = '… ';
+        your.appendChild(sp);
+      });
+      var good = document.createElement('p');
+      good.className = 'drill-line drill-good';
+      good.textContent = 'الصواب: ' + sentence;
+      var sum = document.createElement('p');
+      sum.className = 'drill-sum';
+      sum.textContent = 'أصبت ' + ar(res.right) + ' من ' + ar(res.total) + ' كلمة.';
+      resultEl.appendChild(your);
+      resultEl.appendChild(good);
+      resultEl.appendChild(sum);
+      resultEl.hidden = false;
+      SND.play(res.right * 2 >= res.total ? 'right' : 'wrong');
+    }
+
+    function next() {
+      var i = unit.drill.at;
+      unit.drill.done[i] = 1;
+      unit.drill.at = i + 1;
+      save(st);
+      input.value = '';
+      resultEl.hidden = true;
+      if (unit.drill.at >= sents.length) {
+        workEl.hidden = true;
+        finalWrap.hidden = false;
       } else {
-        msg = 'غطيت أغلب كلمات الدرس الأساسية؛ راجع الترتيب وربط السبب بالنتيجة.';
+        paintSlots();
       }
-      if (missed.length) {
-        msg += ' لم تذكر: ' + missed.slice(0, 3).join('، ') + ' — أضفها في موضعها من الجملة.';
-      }
-      feedback.textContent = msg;
-      feedback.hidden = false;
-      if (showModel) showModel.hidden = false;
-      SND.play('save');
+      paintList();
     }
 
-    if (reviewBtn) reviewBtn.addEventListener('click', review);
-    if (showModel) {
-      showModel.addEventListener('click', function () {
-        if (!modelWrap) return;
-        var open = modelWrap.hidden;
-        modelWrap.hidden = !open;
-        if (modelTextEl) modelTextEl.textContent = modelText;
-        showModel.textContent = open ? 'أخف صياغة الدرس' : 'أظهر صياغة الدرس';
-        SND.play(open ? 'open' : 'close');
+    if (submit) {
+      submit.addEventListener('click', function () {
+        var i = unit.drill.at;
+        var s = sents[i];
+        if (!s) return;
+        if (resultEl.hidden) {
+          if (!input.value.trim()) return;
+          var res = check(s, input.value);
+          showResult(res, s);
+          submit.textContent = 'الجملة التالية';
+          SND.play('save');
+        } else {
+          submit.textContent = 'صحح';
+          next();
+        }
       });
     }
-  }
+
+    if (finalBtn) {
+      finalBtn.addEventListener('click', function () {
+        var all = words(sents.join(' '));
+        var mine = words(finalInput.value);
+        var hit = 0;
+        all.forEach(function (w, i) { if (mine[i] === w) hit++; });
+        var pct = all.length ? Math.round(100 * hit / all.length) : 0;
+        scoreEl.textContent = 'طابقت ' + ar(pct) + ' في المئة من كلمات الجواب.';
+        scoreEl.hidden = false;
+        SND.play(pct >= 70 ? 'right' : 'wrong');
+      });
+    }
+
+    if (revealBtn) {
+      revealBtn.addEventListener('click', function () {
+        answerEl.hidden = !answerEl.hidden;
+        revealBtn.textContent = answerEl.hidden ? 'أظهر الجواب كامل' : 'أخف الجواب كامل';
+        SND.play(answerEl.hidden ? 'close' : 'open');
+      });
+    }
+
+    if (unit.drill.at >= sents.length) {
+      workEl.hidden = true;
+      finalWrap.hidden = false;
+    } else {
+      paintSlots();
+    }
+    paintList();
+  })();
 
   /* ---------- unit page ---------- */
   var quiz = document.getElementById('quiz');

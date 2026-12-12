@@ -431,33 +431,49 @@ def written_vocab(unit):
     return out[:70]
 
 
+def _sentences(text):
+    """the model answer, split into short sentences"""
+    import re as _r
+    parts = [p.strip() for p in _r.split(r"(?<=[.!؟])\s+", text.strip()) if p.strip()]
+    return parts or [text.strip()]
+
+
 def written_block(unit):
     w = unit.get("written") or {}
     if not w.get("q"):
         return ""
-    vocab = json.dumps(written_vocab(unit), ensure_ascii=False)
+    model = w.get("model") or w.get("passage") or ""
+    sents = json.dumps(_sentences(model), ensure_ascii=False)
     return (
         '<div id="written-wrap"%s>'
-        '<div class="sep"><span>سؤال مقالي</span></div>'
-        '<section class="written" id="written" data-unit="%s">'
+        '<div class="sep"><span>تمرين الحفظ</span></div>'
+        '<section class="drill" id="drill" data-unit="%s">'
         '<p class="w-q">%s</p>'
-        '<div class="w-suggest" id="w-suggest" hidden></div>'
-        '<label class="w-field"><span>إجابتك</span>'
-        '<textarea id="w-answer" rows="6" spellcheck="false"></textarea></label>'
+        '<ol class="drill-list" id="drill-list"></ol>'
+        '<div class="drill-work" id="drill-work">'
+        '<p class="drill-now" id="drill-now"></p>'
+        '<div class="drill-slots" id="drill-slots"></div>'
+        '<label class="w-field"><span>اكتب الجملة</span>'
+        '<textarea id="drill-input" rows="3" spellcheck="false"></textarea></label>'
         '<div class="w-actions">'
-        '<button class="btn w-review" id="w-review" type="button">راجع إجابتي</button>'
-        '<button class="btn btn-quiet" id="w-show-model" type="button" hidden>أظهر صياغة الدرس</button>'
+        '<button class="btn w-review" id="drill-submit" type="button">صحح</button>'
         '</div>'
-        '<p class="w-feedback" id="w-feedback" hidden></p>'
-        '<div class="w-model" id="w-model-wrap" hidden><p class="w-text" id="w-model-text"></p></div>'
-        '<div class="w-foot"><span class="w-saved" id="w-saved" hidden>محفوظ في هذا المتصفح</span>'
-        '<span class="w-note">تكتب إجابتك بنفسك، وتُحفظ لك وحدها ولا تدخل في النقاط.</span></div>'
-        '<script type="application/json" id="w-vocab">%s</script>'
-        '<script type="application/json" id="w-model">%s</script>'
+        '<div class="drill-result" id="drill-result" hidden></div>'
+        '</div>'
+        '<div class="drill-final" id="drill-final-wrap" hidden>'
+        '<p class="drill-now">الاختبار الأخير: اكتب الجواب كله من غير أي مساعدة.</p>'
+        '<label class="w-field"><span>الجواب كامل</span>'
+        '<textarea id="drill-final-input" rows="6" spellcheck="false"></textarea></label>'
+        '<div class="w-actions"><button class="btn" id="drill-final" type="button">صحح الجواب كله</button></div>'
+        '<p class="drill-score" id="drill-score" hidden></p>'
+        '</div>'
+        '<div class="w-actions"><button class="btn btn-quiet" id="drill-reveal" type="button">أظهر الجواب كامل</button></div>'
+        '<div class="w-model" id="drill-answer" hidden><p class="w-text">%s</p></div>'
+        '<div class="w-foot"><span class="w-note">التمرين يحفظك الجواب جملة جملة، ولا يدخل في النقاط.</span></div>'
+        '<script type="application/json" id="drill-sentences">%s</script>'
         '</section></div>'
         % (" hidden" if (unit.get("questions") or []) else "", unit["id"],
-           esc(w["q"]), vocab,
-           json.dumps(w.get("model") or w.get("passage") or "", ensure_ascii=False))
+           esc(w["q"]), esc(model), sents)
     )
 
 
