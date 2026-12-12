@@ -474,9 +474,9 @@ table.cmp tbody th[scope="row"] { background: var(--card); font-weight: 600; }
 .channel-btn { flex: none; }
 
 /* passages the lecturer printed in red or blue: flagged, not rewritten */
-.imp { padding: .06em .18em; border-radius: 5px; color: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.imp-r { background: #fbeceb; }
-.imp-b { background: #e9f1fb; }
+.imp { padding: .04em .12em; border-radius: 4px; color: inherit; box-decoration-break: slice; -webkit-box-decoration-break: slice; }
+.imp-r { background: #f7dedb; }
+.imp-b { background: #dce9fa; }
 :root[data-theme="dark"] .imp-r { background: rgba(179, 38, 30, .26); }
 :root[data-theme="dark"] .imp-b { background: rgba(31, 95, 168, .3); }
 @media (prefers-color-scheme: dark) {

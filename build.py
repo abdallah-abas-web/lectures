@@ -159,6 +159,11 @@ MARK = re.compile(r"\[\[([rb]):(.+?)\]\]", re.S)
 def rich(text, terms, counts):
     """Render step prose: [[r:...]] marks a red (rule) passage, [[b:...]] a blue
     (definition) one, everything else runs through the term buttons."""
+    # join neighbouring flags of the same colour into one continuous passage
+    prev = None
+    while prev != text:
+        prev = text
+        text = re.sub(r"\[\[([rb]):(.+?)\]\]\s*\[\[\1:(.+?)\]\]", r"[[\1:\2 \3]]", text)
     out, pos = [], 0
     for m in MARK.finditer(text):
         if m.start() > pos:
