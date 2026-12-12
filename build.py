@@ -48,9 +48,8 @@ HEAD = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
-<meta name="theme-color" content="#000653">
-<link rel="icon" href="{p}assets/brand/icon.png">
-<link rel="apple-touch-icon" href="{p}assets/brand/icon.png">
+<meta name="theme-color" content="#393536">
+<link rel="icon" href="{p}assets/brand/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{p}assets/fonts.css?v={v_fonts}">
 <link rel="stylesheet" href="{p}assets/style.css?v={v_css}">
 <script>
@@ -62,7 +61,7 @@ try {{ var t = localStorage.getItem('theme'); if (t) document.documentElement.se
 """
 
 TOP = """<header class="top">
-<a class="brand" href="{brand_home}"><img class="brand-mark" src="{p}assets/brand/mark.png" alt=""><span class="brand-name">{site}</span></a>
+<a class="brand" href="{brand_home}"><img class="brand-mark" src="{p}assets/brand/logo.svg" alt=""><span class="brand-name">{site}</span></a>
 <div class="top-actions"><a class="up" href="{home}">{home_label}</a><button class="theme" id="theme" type="button">الوضع الليلي</button></div>
 </header>
 """
@@ -510,7 +509,7 @@ def build_all():
 
     page(os.path.join(ROOT, "index.html"), SITE,
          "محاضرات مشروحة بالفيديو، مرتبة بالفرق، ولكل درس مقطع وشرح واختبار.",
-         '<div class="hero"><img class="hero-logo" src="assets/brand/logo.png" alt="%s">'
+         '<div class="hero"><img class="hero-logo" src="assets/brand/logo.svg" alt="%s">'
          '<h1>%s</h1><p class="lead">اختر الفرقة، ثم المحاضرة، ثم الدرس.</p></div>'
          '<div class="years">%s</div>' % (esc(SITE), esc(SITE), "".join(cards)), "", "", "")
 

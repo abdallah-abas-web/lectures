@@ -12,13 +12,13 @@ import os
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 720, 960
-# أكاديمية رؤية القانون: navy and purple from the mark, cream paper, gold rule
-GREEN_TOP = (14, 11, 63)
-GREEN_BOT = (4, 6, 48)
-CREAM = (244, 246, 255)
-SAND = (196, 200, 235)
-GOLD = (108, 48, 209)
-FRAME_IN = (44, 30, 110)
+# رؤية القانون identity: charcoal ground, gold rule, warm cream paper
+GREEN_TOP = (57, 53, 54)
+GREEN_BOT = (36, 33, 34)
+CREAM = (250, 247, 241)
+SAND = (225, 176, 118)
+GOLD = (189, 157, 96)
+FRAME_IN = (110, 96, 80)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = os.path.join(HERE, "fonts", "Cairo.ttf")

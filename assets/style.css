@@ -1,36 +1,38 @@
 :root {
-  --paper: #f2f6ff;
+  --paper: #faf8f4;
   --card: #ffffff;
-  --ink: #0e0b3f;
-  --muted: #5d5c7e;
-  --line: #d9e0f4;
-  --accent: #3c05a9;
+  --ink: #2a2829;
+  --muted: #726c66;
+  --line: #e6e2da;
+  --accent: #393536;
   --accent-ink: #ffffff;
-  --navy: #000653;
-  --mark-bg: transparent;
+  --gold: #bd9d60;
+  --gold-soft: #e1b076;
+  --gold-ink: #8a6a2f;
+  --gold-bg: #f6f0e4;
   --ok: #1f6b3a;
   --ok-bg: #e9f3ec;
   --no: #8c2f2f;
   --no-bg: #f8eae7;
-  --shadow: 0 1px 2px rgba(14, 11, 63, .06), 0 8px 24px rgba(14, 11, 63, .07);
+  --shadow: 0 1px 2px rgba(42, 40, 41, .05), 0 8px 24px rgba(42, 40, 41, .06);
   --font-body: "Cairo", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
-  --font-display: "RuyaDisplay", "Cairo", "Segoe UI", Tahoma, sans-serif;
+  --font-display: "Cairo", "Segoe UI", Tahoma, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #0a0b1d; --card: #14162e; --ink: #e9ebff; --muted: #a2a6cc;
-    --line: #2a2d4e; --accent: #b39dff; --accent-ink: #150038; --navy: #0b0f38;
-    --mark-bg: #ffffff;
-    --ok: #7fd3a2; --ok-bg: #14301f; --no: #e8a29a; --no-bg: #331d1b;
+    --paper: #171513; --card: #201d1a; --ink: #f3efe8; --muted: #a9a29a;
+    --line: #322c26; --accent: #e1b076; --accent-ink: #1a1714;
+    --gold: #bd9d60; --gold-soft: #e1b076; --gold-ink: #e1b076; --gold-bg: #241f19;
+    --ok: #7fd3a2; --ok-bg: #16301f; --no: #e8a29a; --no-bg: #331d1b;
     --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 24px rgba(0, 0, 0, .3);
   }
 }
 :root[data-theme="dark"] {
-  --paper: #0a0b1d; --card: #14162e; --ink: #e9ebff; --muted: #a2a6cc;
-  --line: #2a2d4e; --accent: #b39dff; --accent-ink: #150038; --navy: #0b0f38;
-  --mark-bg: #ffffff;
-  --ok: #7fd3a2; --ok-bg: #14301f; --no: #e8a29a; --no-bg: #331d1b;
+  --paper: #171513; --card: #201d1a; --ink: #f3efe8; --muted: #a9a29a;
+  --line: #322c26; --accent: #e1b076; --accent-ink: #1a1714;
+  --gold: #bd9d60; --gold-soft: #e1b076; --gold-ink: #e1b076; --gold-bg: #241f19;
+  --ok: #7fd3a2; --ok-bg: #16301f; --no: #e8a29a; --no-bg: #331d1b;
   --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 24px rgba(0, 0, 0, .3);
 }
 
@@ -55,13 +57,11 @@ body {
   padding: 12px 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 26px;
 }
 .top .brand { display: inline-flex; align-items: center; gap: 9px; text-decoration: none; min-width: 0; }
-.brand-mark {
-  height: 26px; width: auto; flex: none;
-  background: var(--mark-bg); border-radius: 7px; padding: 2px 3px;
-}
+.brand-mark { height: 30px; width: auto; flex: none; display: block; }
 .brand-name {
-  font-family: var(--font-display); font-weight: 700; font-size: 17px; line-height: 1.25;
+  font-family: var(--font-display); font-weight: 800; font-size: 17px; line-height: 1.25;
   color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  letter-spacing: -.2px;
 }
 .top-actions { display: inline-flex; align-items: center; gap: 10px; flex: none; }
 .top .up { color: var(--muted); text-decoration: none; font-size: 14px; }
@@ -69,7 +69,7 @@ body {
 
 /* home hero */
 .hero { text-align: center; margin: 6px 0 30px; }
-.hero-logo { display: block; width: min(230px, 62vw); height: auto; margin: 0 auto 14px; }
+.hero-logo { display: block; width: min(132px, 34vw); height: auto; margin: 0 auto 16px; }
 .hero h1 { font-size: clamp(24px, 6vw, 34px); margin: 0 0 8px; }
 .hero .lead { margin: 0 auto; max-width: 46ch; }
 
