@@ -121,7 +121,7 @@ def lesson_block(unit):
 
 
 def quiz_block(unit):
-    qs = unit.get("questions") or []
+    qs = sorted(unit.get("questions") or [], key=lambda q: q.get("level", 1))
     if not qs:
         return ""
     has_video = bool((unit.get("video") or {}).get("file"))
@@ -160,8 +160,8 @@ def unit_body(unit, idx, units, prefix, vprefix=None):
     if unit.get("lead"):
         b.append('<p class="lead">%s</p>' % esc(unit["lead"]))
     b.append(video_block(unit, prefix, vprefix))
-    b.append(lesson_block(unit))
     b.append(quiz_block(unit))
+    b.append(lesson_block(unit))
     nav = ['<nav class="pager">']
     if idx > 0:
         nav.append('<a href="%s.html">السابق: %s</a>' % (units[idx - 1]["id"], esc(units[idx - 1]["title"])))

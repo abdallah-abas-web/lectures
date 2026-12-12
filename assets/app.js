@@ -142,11 +142,6 @@
       });
     }
 
-    /* resume at the first unanswered question */
-    var firstOpen = qs.filter(function (q) { return !q.classList.contains('done'); })[0];
-    if (firstOpen && us.a && Object.keys(us.a).length) {
-      setTimeout(function () { firstOpen.scrollIntoView({ block: 'center' }); }, 350);
-    }
 
     /* video */
     var v = document.getElementById('video');
