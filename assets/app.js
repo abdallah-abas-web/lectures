@@ -383,7 +383,12 @@
       } else if (!area.value.trim() && vocab.length) {
         hits = vocab.slice(0, 3);
       }
-      if (!phrases.length && !hits.length) { hideSuggestions(); return; }
+      if (!phrases.length && !hits.length) {
+        /* nothing follows what he typed: offer lesson words he has not used yet */
+        var typedNorm = normAr(area.value).replace(/\s+/g, ' ');
+        hits = vocab.filter(function (v) { return typedNorm.indexOf(normAr(v)) < 0; }).slice(0, 3);
+        if (!hits.length) { hideSuggestions(); return; }
+      }
       suggest.innerHTML = '';
       phrases.forEach(function (ph) {
         var b = document.createElement('button');
@@ -505,7 +510,7 @@
         msg = 'غطيت أغلب كلمات الدرس الأساسية؛ راجع الترتيب وربط السبب بالنتيجة.';
       }
       if (missed.length) {
-        msg += ' لم تذكر: ' + missed.slice(0, 3).join('، ') + '. أضفها في موضعها من الجملة.';
+        msg += ' لم تذكر: ' + missed.slice(0, 3).join('، ') + ' — أضفها في موضعها من الجملة.';
       }
       feedback.textContent = msg;
       feedback.hidden = false;
