@@ -99,6 +99,11 @@ TOP = """<header class="top">
 <span class="mi-t">الوضع الداكن</span>
 <span class="switch" aria-hidden="true"><i></i></span>
 </button>
+<button class="menu-item" id="sound" type="button" aria-pressed="true">
+<span class="mi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></span>
+<span class="mi-t">أصوات اللمس</span>
+<span class="switch" aria-hidden="true"><i></i></span>
+</button>
 <button class="menu-item" id="back" type="button" data-up="{home}">
 <span class="mi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
 <span class="mi-t">رجوع للخلف</span>

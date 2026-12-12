@@ -33,6 +33,61 @@
     return { points: p, correct: correct, answered: answered };
   }
 
+
+  /* ---------- quiet feedback sounds ---------- */
+  var SND = (function () {
+    var me = document.currentScript;
+    var base = me && me.src ? me.src.replace(/app\.js.*$/, '') : 'assets/';
+    var FILES = { open: 'chip-open.wav', close: 'chip-close.wav', right: 'right.wav',
+                  wrong: 'wrong.wav', next: 'next.wav', prev: 'prev.wav',
+                  save: 'save.wav', reset: 'reset.wav' };
+    var buf = {}, ctx = null, muted = false;
+    function ac() {
+      if (ctx) return ctx;
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      try { ctx = new C(); } catch (e) { ctx = null; }
+      return ctx;
+    }
+    function preload() {
+      var c = ac();
+      if (!c || !c.decodeAudioData || !window.fetch) return;
+      Object.keys(FILES).forEach(function (k) {
+        fetch(base + 'sound/' + FILES[k])
+          .then(function (r) { return r.arrayBuffer(); })
+          .then(function (b) {
+            return new Promise(function (res, rej) { c.decodeAudioData(b, res, rej); });
+          })
+          .then(function (d) { buf[k] = d; })
+          .catch(function () {});
+      });
+    }
+    function unlock() {
+      var c = ac();
+      if (!c) return;
+      if (c.state === 'suspended' && c.resume) c.resume();
+    }
+    /* iOS will not play before a gesture: the first tap unlocks, files are already decoded */
+    ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+      document.addEventListener(ev, unlock, { once: true, passive: true });
+    });
+    preload();
+    function play(name) {
+      if (muted) return;
+      var c = ac();
+      if (!c) return;
+      if (c.state === 'suspended' && c.resume) c.resume();
+      var b = buf[name];
+      if (!b) return;
+      try {
+        var src = c.createBufferSource(); src.buffer = b;
+        var g = c.createGain(); g.gain.value = 0.6;
+        src.connect(g); g.connect(c.destination); src.start(0);
+      } catch (e) {}
+    }
+    return { play: play, mute: function (v) { muted = !!v; } };
+  })();
+
   /* settings menu */
   var root = document.documentElement;
   var mbtn = document.getElementById('menu-btn'), menu = document.getElementById('menu');
@@ -82,6 +137,26 @@
     });
   }
 
+  /* sound toggle, remembered with the rest of the saved state */
+  var sndBtn = document.getElementById('sound');
+  function soundState() {
+    if (!sndBtn) return;
+    var on = load().sound !== false;
+    sndBtn.classList.toggle('on', on);
+    sndBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    SND.mute(!on);
+  }
+  soundState();
+  if (sndBtn) {
+    sndBtn.addEventListener('click', function () {
+      var st = load();
+      st.sound = st.sound === false;
+      save(st);
+      soundState();
+      if (st.sound) SND.play('open');
+    });
+  }
+
   /* back */
   var backBtn = document.getElementById('back');
   if (backBtn) {
@@ -104,6 +179,7 @@
         resetBtn.setAttribute('aria-label', 'اضغط مرة أخرى لتأكيد مسح التقدم');
         return;
       }
+      SND.play('reset');
       try { localStorage.removeItem(KEY); } catch (e) {}
       STATE = {};
       window.location.reload();
@@ -115,6 +191,7 @@
   if (saveBtn) {
     var t = null;
     saveBtn.addEventListener('click', function () {
+      SND.play('save');
       save();
       saveBtn.textContent = 'تم الحفظ';
       saveBtn.classList.add('saved');
@@ -156,6 +233,7 @@
       a.hidden = !a.hidden;
       btn.textContent = a.hidden ? 'أظهر الجواب' : 'أخف الجواب';
       btn.setAttribute('aria-expanded', a.hidden ? 'false' : 'true');
+      SND.play(a.hidden ? 'close' : 'open');
     });
   });
 
@@ -166,6 +244,7 @@
     if (!m) return;
     m.hidden = !m.hidden;
     el.setAttribute('aria-expanded', m.hidden ? 'false' : 'true');
+    SND.play(m.hidden ? 'close' : 'open');
   });
 
   /* ---------- stepped lesson ---------- */
@@ -220,10 +299,12 @@
 
     if (nextBtn) nextBtn.addEventListener('click', function () {
       if (shown >= totalSteps) return;
+      SND.play('next');
       gotoStep(shown + 1);
     });
     if (prevBtn) prevBtn.addEventListener('click', function () {
       if (shown <= 1) return;
+      SND.play('prev');
       gotoStep(shown - 1);
     });
 
@@ -473,6 +554,7 @@
         b.addEventListener('click', function () {
           if (q.classList.contains('done')) return;
           us.a[qi] = { c: i, ok: i === correct };
+          SND.play(i === correct ? 'right' : 'wrong');
           mark(q, i, correct);
           paint();
           if (nextQ) { nextQ.disabled = false; }
@@ -481,6 +563,7 @@
     });
 
     if (nextQ) nextQ.addEventListener('click', function () {
+      SND.play('next');
       if (current < total - 1) {
         showQuestion(current + 1);
         var el = qs[current];

@@ -101,27 +101,54 @@ def main():
     parts = []
     for i, seg in enumerate(script["segments"], 1):
         wav = seg["wav"]
+        ex_wav = seg.get("example_wav")
+        if ex_wav:
+            # narration, a short breath, then the spoken example: the example state
+            # holds the screen for exactly as long as that line takes
+            joined = os.path.join(tmp, "a%02d.wav" % i)
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-i", ex_wav,
+                            "-filter_complex",
+                            "[0:a]aresample=48000[a];[1:a]aresample=48000[b];"
+                            "[a]apad=pad_dur=0.35[a2];[a2][b]concat=n=2:v=0:a=1[out]",
+                            "-map", "[out]", joined], check=True)
+            wav = joined
         audio = dur(wav)
+        ex_len = dur(ex_wav) if ex_wav else 0.0
+        talk = max(0.4, audio - ex_len)
         lines = seg.get("lines") or []
         states = max(1, len(lines))
         # each bullet gets its own slice of the narration, so the page fills as he speaks
-        slice_len = audio / states
+        slice_len = talk / states
         frames = []
         for k in range(1, states + 1):
             png = os.path.join(tmp, "s%02d_%02d.png" % (i, k))
             slide(seg, png, script.get("footer", script.get("title", "")),
-                  upto=k, show_example=(k == states))
+                  upto=k, show_example=(k == states and not ex_wav))
+            frames.append(png)
+        if ex_wav:
+            png = os.path.join(tmp, "s%02d_ex.png" % i)
+            slide(seg, png, script.get("footer", script.get("title", "")),
+                  upto=states, show_example=True)
             frames.append(png)
         sil = os.path.join(tmp, "v%02d.mp4" % i)
-        listing = os.path.join(tmp, "l%02d.txt" % i)
-        with open(listing, "w") as fh:
-            for png in frames:
-                fh.write("file '%s'\nduration %.3f\n" % (png, slice_len))
-            fh.write("file '%s'\n" % frames[-1])
+        state_parts = []
+        for k, png in enumerate(frames):
+            if ex_wav and k == len(frames) - 1:
+                ln = ex_len
+            else:
+                ln = slice_len
+            st = os.path.join(tmp, "st%02d_%02d.mp4" % (i, k))
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", png,
+                            "-t", "%.3f" % max(0.08, ln),
+                            "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage",
+                            "-pix_fmt", "yuv420p", "-r", "25", st], check=True)
+            state_parts.append(st)
+        slist = os.path.join(tmp, "sl%02d.txt" % i)
+        with open(slist, "w") as fh:
+            for st in state_parts:
+                fh.write("file '%s'\n" % st)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
-                        "-i", listing, "-vf", "fps=25,format=yuv420p",
-                        "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage",
-                        "-r", "25", sil], check=True)
+                        "-i", slist, "-c", "copy", sil], check=True)
         part = os.path.join(tmp, "p%02d.mp4" % i)
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", sil, "-i", wav,
                         "-af", "apad=pad_dur=0.45,aresample=48000",
