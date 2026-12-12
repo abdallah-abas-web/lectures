@@ -210,11 +210,11 @@
     function insertWord(phrase) {
       if (!area) return;
       var start = area.selectionStart;
-      var end = area.selectionEnd;
       var before = area.value.slice(0, start);
-      var after = area.value.slice(end);
       var m = before.match(/[\u0600-\u06FF]+$/);
       var keepPart = m ? before.slice(0, before.length - m[0].length) : before;
+      var tail = area.value.slice(start).match(/^[\u0600-\u06FF]*/)[0];
+      var after = area.value.slice(start + tail.length);
       var joined = keepPart + phrase + ' ' + after;
       area.value = joined;
       var pos = (keepPart + phrase + ' ').length;
@@ -514,11 +514,11 @@
     function insertWord(phrase) {
       if (!area) return;
       var start = area.selectionStart;
-      var end = area.selectionEnd;
       var before = area.value.slice(0, start);
-      var after = area.value.slice(end);
       var m = before.match(/[\u0600-\u06FF]+$/);
       var keepPart = m ? before.slice(0, before.length - m[0].length) : before;
+      var tail = area.value.slice(start).match(/^[\u0600-\u06FF]*/)[0];
+      var after = area.value.slice(start + tail.length);
       var joined = keepPart + phrase + ' ' + after;
       area.value = joined;
       var pos = (keepPart + phrase + ' ').length;
