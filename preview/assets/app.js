@@ -188,52 +188,34 @@
     paint();
   }
 
-  /* ---------- course page ---------- */
+  /* ---------- progress card (year, subject, lecture) ---------- */
   var course = document.getElementById('course-progress');
   if (course) {
     var cstate = load();
-    var rows = Array.prototype.slice.call(document.querySelectorAll('.units a[data-unit]'));
-    var done = 0, points = 0, totalPoints = 0;
-    rows.forEach(function (row) {
-      var id = row.getAttribute('data-unit');
-      var n = parseInt(row.getAttribute('data-questions'), 10);
-      var u = (cstate.units || {})[id] || { a: {} };
-      var t = unitPoints(u, n);
-      var status = row.querySelector('.status');
-      var meta = row.querySelector('.m');
-      totalPoints += n * PER_Q + BONUS;
-      points += t.points;
-      if (t.answered >= n) {
-        done++;
-        if (status) { status.textContent = 'مكتملة'; status.className = 'status ok'; }
-      } else if (t.answered > 0) {
-        if (status) { status.textContent = 'قيد التقدم'; status.className = 'status mid'; }
-      } else {
-        if (status) { status.textContent = 'لم تبدأ'; status.className = 'status'; }
-      }
-      if (meta && t.points) meta.textContent = ar(t.correct) + ' من ' + ar(n) + '، ' + pts(t.points);
+    var map = (course.getAttribute('data-map') || '').split(',').filter(Boolean).map(function (pair) {
+      var bits = pair.split(':');
+      return { id: bits[0], n: parseInt(bits[1], 10) || 0 };
     });
-    var pct = rows.length ? Math.round(100 * done / rows.length) : 0;
+    var done = 0, points = 0, totalPoints = 0, firstOpen = null, lastHere = false;
+    map.forEach(function (m) {
+      var u = (cstate.units || {})[m.id] || { a: {} };
+      var t = unitPoints(u, m.n);
+      totalPoints += m.n * PER_Q + BONUS;
+      points += t.points;
+      if (t.answered >= m.n && m.n > 0) done++;
+      else if (!firstOpen) firstOpen = m.id;
+      if (m.id === cstate.last) lastHere = true;
+    });
+    var pct = map.length ? Math.round(100 * done / map.length) : 0;
     var fill = document.getElementById('course-bar');
     if (fill) fill.style.width = pct + '%';
     var label = document.getElementById('course-label');
-    if (label) label.textContent = 'الدروس المكتملة ' + ar(done) + ' من ' + ar(rows.length);
+    if (label) label.textContent = 'الدروس المكتملة ' + ar(done) + ' من ' + ar(map.length);
     var pEl = document.getElementById('course-points');
     if (pEl) pEl.textContent = pts(points);
     var cont = document.getElementById('continue');
     if (cont) {
-      var target = null;
-      rows.forEach(function (row) {
-        if (row.getAttribute('data-unit') === cstate.last) target = row.getAttribute('data-unit');
-      });
-      if (!target) {
-        for (var k = 0; k < rows.length; k++) {
-          var rid = rows[k].getAttribute('data-unit');
-          var rn = parseInt(rows[k].getAttribute('data-questions'), 10);
-          var ru = (cstate.units || {})[rid] || { a: {} };
-          if (unitPoints(ru, rn).answered < rn) { target = rid; break; }
-        }
-      }
+      var target = lastHere ? cstate.last : firstOpen;
       if (target) {
         cont.href = target + '.html';
         cont.hidden = false;

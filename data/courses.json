@@ -2,8 +2,9 @@
   {
     "slug": "money-and-banking",
     "title": "النقود والبنوك",
-    "summary": "محاضرة في عشر دروس، من المقايضة إلى خصائص النقود.",
+    "summary": "من المقايضة إلى خصائص النقود: كيف نشأت النقود، ولماذا تغير شكلها.",
     "units": 11,
-    "year": "y3"
+    "year": "y3",
+    "cover": "assets/covers/money-and-banking.png"
   }
 ]

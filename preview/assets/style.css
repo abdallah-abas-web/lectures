@@ -224,3 +224,23 @@ h1 { font-size: clamp(24px, 5.2vw, 34px); line-height: 1.35; margin: 0 0 10px; f
 .lecture h2 a:hover { color: var(--accent); }
 .planned { opacity: .7; }
 .soon { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+
+/* books: subjects on a year page */
+.books { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 12px; }
+.books a {
+  display: flex; align-items: center; gap: 16px; text-decoration: none; color: var(--ink);
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  padding: 14px; box-shadow: var(--shadow);
+}
+.books a:hover { border-color: var(--accent); }
+.books .cover {
+  width: 76px; height: auto; aspect-ratio: 3 / 4; object-fit: cover;
+  border-radius: 8px; box-shadow: 0 3px 10px rgba(0,0,0,.18); flex: 0 0 auto;
+}
+.books .body { display: grid; gap: 4px; min-width: 0; }
+.books .t { font-weight: 700; font-size: 19px; line-height: 1.4; }
+.books .m { color: var(--muted); font-size: 14px; }
+.subject-cover {
+  display: block; width: 148px; height: auto; aspect-ratio: 3 / 4; object-fit: cover;
+  border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.18); margin: 18px 0 4px;
+}
