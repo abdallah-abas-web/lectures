@@ -19,6 +19,8 @@ OUT = ROOT
 AR = "٠١٢٣٤٥٦٧٨٩"
 PER_Q = 10
 BONUS = 20
+SITE = "أكاديمية رؤية القانون"
+CHANNEL = "https://whatsapp.com/channel/0029VbBq4RVHrDZmJaTYKY0z"
 
 
 def ar(n):
@@ -46,7 +48,9 @@ HEAD = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <meta name="description" content="{desc}">
-<meta name="theme-color" content="#0f4d45">
+<meta name="theme-color" content="#000653">
+<link rel="icon" href="{p}assets/brand/icon.png">
+<link rel="apple-touch-icon" href="{p}assets/brand/icon.png">
 <link rel="stylesheet" href="{p}assets/fonts.css?v={v_fonts}">
 <link rel="stylesheet" href="{p}assets/style.css?v={v_css}">
 <script>
@@ -58,8 +62,8 @@ try {{ var t = localStorage.getItem('theme'); if (t) document.documentElement.se
 """
 
 TOP = """<header class="top">
-<a href="{home}">{home_label}</a>
-<button class="theme" id="theme" type="button">الوضع الليلي</button>
+<a class="brand" href="{brand_home}"><img class="brand-mark" src="{p}assets/brand/mark.png" alt=""><span class="brand-name">{site}</span></a>
+<div class="top-actions"><a class="up" href="{home}">{home_label}</a><button class="theme" id="theme" type="button">الوضع الليلي</button></div>
 </header>
 """
 
@@ -81,9 +85,11 @@ def asset_versions():
 
 
 def page(path, title, desc, body, prefix, home, home_label):
-    out = HEAD.format(title=esc(title), desc=esc(desc), p=prefix, **asset_versions())
+    full_title = title if title == SITE else "%s | %s" % (title, SITE)
+    out = HEAD.format(title=esc(full_title), desc=esc(desc), p=prefix, **asset_versions())
     if home:
-        out += TOP.format(home=home, home_label=home_label)
+        out += TOP.format(home=home, home_label=home_label, p=prefix,
+                          brand_home=prefix + "index.html", site=esc(SITE))
     out += body
     out += FOOT.format(p=prefix, **asset_versions())
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -294,10 +300,19 @@ def written_block(unit):
         '<div class="w-foot"><span class="w-saved" id="w-saved" hidden>محفوظ في هذا المتصفح</span>'
         '<span class="w-note">لا يدخل هذا السؤال في الاختبار ولا في النقاط، ويحفظ وحده.</span></div>'
         '<script type="application/json" id="w-vocab">%s</script>'
-        '</section>'
+        '</section></div>'
         % (" hidden" if (unit.get("questions") or []) else "", unit["id"],
            esc(w["q"]), esc(w["passage"]), vocab)
     )
+
+
+def channel_block():
+    return (
+        '<section class="channel">'
+        '<p class="channel-k">قناة الواتساب</p>'
+        '<p class="channel-t">رجاءً انضم إلى القناة لتصلك تحديثات المحاضرات أولًا.</p>'
+        '<a class="btn channel-btn" href="%s" target="_blank" rel="noopener">انضم إلى القناة</a>'
+        '</section>' % CHANNEL)
 
 
 def unit_body(unit, idx, units, prefix, vprefix=None, nav_home="index.html", nav_label="كل الدروس"):
@@ -308,6 +323,7 @@ def unit_body(unit, idx, units, prefix, vprefix=None, nav_home="index.html", nav
     b.append(lesson_block(unit))
     b.append(quiz_block(unit))
     b.append(written_block(unit))
+    b.append(channel_block())
     nav = ['<nav class="pager">']
     if idx > 0:
         nav.append('<a href="%s.html">السابق: %s</a>' % (units[idx - 1]["id"], esc(units[idx - 1]["title"])))
@@ -492,10 +508,11 @@ def build_all():
         else:
             cards.append('<div class="course empty"><h2>%s</h2><p>لا توجد محاضرات بعد.</p></div>' % esc(y["title"]))
 
-    page(os.path.join(ROOT, "index.html"), "المحاضرات",
+    page(os.path.join(ROOT, "index.html"), SITE,
          "محاضرات مشروحة بالفيديو، مرتبة بالفرق، ولكل درس مقطع وشرح واختبار.",
-         '<h1>المحاضرات</h1><p class="lead">اختر الفرقة، ثم المحاضرة، ثم الدرس.</p>'
-         '<div class="years">%s</div>' % "".join(cards), "", "", "")
+         '<div class="hero"><img class="hero-logo" src="assets/brand/logo.png" alt="%s">'
+         '<h1>%s</h1><p class="lead">اختر الفرقة، ثم المحاضرة، ثم الدرس.</p></div>'
+         '<div class="years">%s</div>' % (esc(SITE), esc(SITE), "".join(cards)), "", "", "")
 
     for y in years:
         loaded = by_year.get(y["id"]) or []

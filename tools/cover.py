@@ -12,11 +12,13 @@ import os
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 720, 960
-GREEN_TOP = (18, 79, 71)
-GREEN_BOT = (10, 55, 49)
-CREAM = (253, 250, 241)
-SAND = (232, 220, 192)
-GOLD = (201, 162, 39)
+# أكاديمية رؤية القانون: navy and purple from the mark, cream paper, gold rule
+GREEN_TOP = (14, 11, 63)
+GREEN_BOT = (4, 6, 48)
+CREAM = (244, 246, 255)
+SAND = (196, 200, 235)
+GOLD = (108, 48, 209)
+FRAME_IN = (44, 30, 110)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = os.path.join(HERE, "fonts", "Cairo.ttf")
@@ -72,7 +74,7 @@ def main():
                fill=tuple(int(GREEN_TOP[i] + (GREEN_BOT[i] - GREEN_TOP[i]) * t) for i in range(3)))
 
     d.rectangle([26, 26, W - 26, H - 26], outline=SAND, width=2)
-    d.rectangle([40, 40, W - 40, H - 40], outline=(60, 110, 100), width=1)
+    d.rectangle([40, 40, W - 40, H - 40], outline=FRAME_IN, width=1)
 
     f_year = font(30, 400)
     draw_rtl(d, (W / 2, 120), a.year, f_year, SAND)
