@@ -153,6 +153,23 @@ def with_terms(text, terms, counts=None):
     return out
 
 
+MARK = re.compile(r"\[\[([rb]):(.+?)\]\]", re.S)
+
+
+def rich(text, terms, counts):
+    """Render step prose: [[r:...]] marks a red (rule) passage, [[b:...]] a blue
+    (definition) one, everything else runs through the term buttons."""
+    out, pos = [], 0
+    for m in MARK.finditer(text):
+        if m.start() > pos:
+            out.append(with_terms(text[pos:m.start()], terms, counts))
+        cls = "imp imp-r" if m.group(1) == "r" else "imp imp-b"
+        out.append('<mark class="%s">%s</mark>' % (cls, esc(m.group(2))))
+        pos = m.end()
+    out.append(with_terms(text[pos:], terms, counts))
+    return "".join(out)
+
+
 def step_html(step, i, terms, counts):
     kind = step.get("k", "text")
     if kind == "keep":
@@ -196,7 +213,7 @@ def step_html(step, i, terms, counts):
                 % (i, esc(step["h"]), lab, rest, cg, head, rows))
     h = '<h2 class="step-h">%s</h2>' % esc(step["h"]) if step.get("h") else ""
     return ('<div class="step" data-i="%d">%s<p class="step-body">%s</p></div>'
-            % (i, h, with_terms(step["p"], terms, counts)))
+            % (i, h, rich(step["p"], terms, counts)))
 
 
 def lesson_block(unit):
@@ -205,7 +222,9 @@ def lesson_block(unit):
     if not steps:
         return ""
     counts = {}
-    b = ['<div class="sep"><span>الدرس</span></div>']
+    b = ['<div class="sep"><span>الدرس</span></div>',
+         '<p class="legend"><span><mark class="imp imp-r">أحمر</mark> قاعدة شدد عليها المحاضر</span>'
+         '<span><mark class="imp imp-b">أزرق</mark> تعريف أو ضابط</span></p>']
     b.append('<div class="steps" id="steps" data-total="%d">' % len(steps))
     for i, step in enumerate(steps, 1):
         b.append(step_html(step, i, terms, counts))
@@ -253,11 +272,16 @@ def quiz_block(unit):
     return "".join(b)
 
 
+def strip_marks(t):
+    return re.sub(r"\[\[[rb]:(.+?)\]\]", r"\1", t or "")
+
+
 def written_vocab(unit):
     import re as _re
     seen, out = set(), []
 
     def add(phrase):
+        phrase = re.sub(r"\[\[[rb]:", "", phrase).replace("]]", "")
         phrase = " ".join(phrase.split()).strip(" .,؛:؟!")
         if not phrase or len(phrase) > 48:
             return
@@ -277,13 +301,13 @@ def written_vocab(unit):
             if 2 <= len(part.split()) <= 5:
                 add(part)
     w = unit.get("written") or {}
-    for src in (w.get("passage", ""), w.get("q", "")):
+    for src in (strip_marks(w.get("passage", "")), strip_marks(w.get("q", ""))):
         for part in _re.split(r"[.؟!،؛:]", src):
             part = part.strip()
             if 2 <= len(part.split()) <= 4:
                 add(part)
     for st in unit.get("steps") or []:
-        body = st.get("p") or st.get("q") or ""
+        body = strip_marks(st.get("p") or st.get("q") or "")
         for part in _re.split(r"[.؟!،؛:]", body):
             part = part.strip()
             if 2 <= len(part.split()) <= 3:
