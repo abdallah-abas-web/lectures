@@ -47,8 +47,8 @@ HEAD = """<!doctype html>
 <title>{title}</title>
 <meta name="description" content="{desc}">
 <meta name="theme-color" content="#0f4d45">
-<link rel="stylesheet" href="{p}assets/fonts.css">
-<link rel="stylesheet" href="{p}assets/style.css">
+<link rel="stylesheet" href="{p}assets/fonts.css?v={v_fonts}">
+<link rel="stylesheet" href="{p}assets/style.css?v={v_css}">
 <script>
 try {{ var t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t); }} catch (e) {{}}
 </script>
@@ -64,18 +64,28 @@ TOP = """<header class="top">
 """
 
 FOOT = """</div>
-<script src="{p}assets/app.js"></script>
+<script src="{p}assets/app.js?v={v_js}"></script>
 </body>
 </html>
 """
 
 
+
+def asset_versions():
+    import hashlib
+    out = {}
+    for key, rel in (("v_css", "assets/style.css"), ("v_js", "assets/app.js"), ("v_fonts", "assets/fonts.css")):
+        with open(os.path.join(ROOT, rel), "rb") as fh:
+            out[key] = hashlib.md5(fh.read()).hexdigest()[:8]
+    return out
+
+
 def page(path, title, desc, body, prefix, home, home_label):
-    out = HEAD.format(title=esc(title), desc=esc(desc), p=prefix)
+    out = HEAD.format(title=esc(title), desc=esc(desc), p=prefix, **asset_versions())
     if home:
         out += TOP.format(home=home, home_label=home_label)
     out += body
-    out += FOOT.format(p=prefix)
+    out += FOOT.format(p=prefix, **asset_versions())
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         f.write(out)
