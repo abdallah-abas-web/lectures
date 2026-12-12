@@ -123,6 +123,29 @@
     });
   }
 
+
+  /* tappable words: one pulse the first time each comes into view */
+  (function () {
+    var terms = Array.prototype.slice.call(document.querySelectorAll('.term'));
+    if (!terms.length) return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !('IntersectionObserver' in window)) return;
+    var seen = {};
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var el = en.target;
+        io.unobserve(el);
+        var key = el.textContent;
+        if (seen[key]) return;
+        seen[key] = 1;
+        el.classList.add('pulse');
+        setTimeout(function () { el.classList.remove('pulse'); }, 1300);
+      });
+    }, { threshold: 0.9 });
+    terms.forEach(function (t) { io.observe(t); });
+  })();
+
   Array.prototype.slice.call(document.querySelectorAll('.rc-toggle')).forEach(function (btn) {
     btn.addEventListener('click', function () {
       var a = btn.parentNode.querySelector('.rc-a');
