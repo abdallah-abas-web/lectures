@@ -31,13 +31,26 @@ def esc(t):
     return html.escape(str(t), quote=True)
 
 
+NUM_M = {3: "ثلاثة", 4: "أربعة", 5: "خمسة", 6: "ستة", 7: "سبعة", 8: "ثمانية",
+         9: "تسعة", 10: "عشرة", 20: "عشرون"}
+NUM_F = {3: "ثلاث", 4: "أربع", 5: "خمس", 6: "ست", 7: "سبع", 8: "ثمان", 9: "تسع",
+         10: "عشر", 20: "عشرون"}
+
+
+def num(n, feminine=False):
+    """Small counts read as words: a trailing Arabic-Indic zero is easy to misread."""
+    return (NUM_F if feminine else NUM_M).get(n) or ar(n)
+
+
 def plural_points(n):
     if n == 1:
         return "نقطة واحدة"
     if n == 2:
         return "نقطتان"
     if 3 <= n <= 10:
-        return ar(n) + " نقاط"
+        return num(n, True) + " نقاط"
+    if n == 20:
+        return "عشرون نقطة"
     return ar(n) + " نقطة"
 
 
@@ -47,7 +60,7 @@ def plural_q(n):
     if n == 2:
         return "سؤالان"
     if 3 <= n <= 10:
-        return ar(n) + " أسئلة"
+        return num(n) + " أسئلة"
     return ar(n) + " سؤالا"
 
 
@@ -279,7 +292,7 @@ def quiz_block(unit):
     n_tf = len(qs) - n_mc
     if n_mc and n_tf:
         gate_note = ("%s: %s في الاختيار من متعدد، و%s صواب وخطأ، من الأسهل إلى الأصعب."
-                     % (plural_q(len(qs)), ar(n_mc), ar(n_tf)))
+                     % (plural_q(len(qs)), num(n_mc), num(n_tf)))
     else:
         gate_note = "%s، من الأسهل إلى الأصعب." % plural_q(len(qs))
     b = ['<section class="gate" id="gate" hidden>'
@@ -288,9 +301,9 @@ def quiz_block(unit):
          '<button class="btn" id="enter-quiz" type="button">ادخل الاختبار</button></section>']
     b.append('<section class="quiz" id="quiz" hidden data-unit="%s" data-total="%d">' % (unit["id"], len(qs)))
     b.append('<div class="quizhead"><h2>الاختبار</h2>')
-    b.append('<p class="score" id="score" aria-live="polite">٠ من %s</p></div>' % ar(len(qs)))
+    b.append('<p class="score" id="score" aria-live="polite">لم تجب بعد</p></div>')
     b.append('<div class="meter"><i id="qbar"></i></div>')
-    b.append('<p class="hint">%s لكل إجابة صحيحة، و%s عند إكمال أسئلة الدرس. مجموعك في الدرس: <span id="unit-points">٠</span>.</p>'
+    b.append('<p class="hint">%s لكل إجابة صحيحة، و%s عند إكمال أسئلة الدرس. مجموعك في الدرس: <span id="unit-points">٠ نقطة</span>.</p>'
              % (plural_points(PER_Q), plural_points(BONUS)))
     b.append('<p class="q-pos" id="q-pos">السؤال ١ من %s</p>' % ar(len(qs)))
     for qi, q in enumerate(qs, 1):
@@ -418,7 +431,7 @@ def plural_lect(n):
     if n == 2:
         return "محاضرتان"
     if 3 <= n <= 10:
-        return "%s محاضرات" % ar(n)
+        return "%s محاضرات" % num(n, True)
     return "%s محاضرة" % ar(n)
 
 
@@ -428,7 +441,7 @@ def plural_lesson(n):
     if n == 2:
         return "درسان"
     if 3 <= n <= 10:
-        return "%s دروس" % ar(n)
+        return "%s دروس" % num(n)
     return "%s درسا" % ar(n)
 
 
@@ -437,13 +450,13 @@ def progress_card(units, lesson_ids=None):
     data_map = ",".join("%s:%d" % (u["id"], len(u.get("questions") or [])) for u in units)
     lessons = [uid for uid in (lesson_ids if lesson_ids is not None else [u["id"] for u in units])]
     return (
-        '<section class="progress-card" id="course-progress" data-map="%s" data-lessons="%s">'
-        '<div class="progress-top"><strong id="course-label">الدروس المكتملة ٠ من %s</strong>'
-        '<span><span id="course-points">٠</span> من %s</span></div>'
+        '<section class="progress-card" id="course-progress" data-map="%s" data-lessons="%s" data-max-points="%d">'
+        '<div class="progress-top"><strong id="course-label">لم تبدأ أي درس بعد</strong>'
+        '<span id="course-points">لم تحصل على نقاط بعد</span></div>'
         '<div class="meter"><i id="course-bar"></i></div>'
         '<div class="progress-foot"><a class="btn" id="continue" href="#" hidden>أكمل من حيث توقفت</a></div>'
         '</section>'
-        % (data_map, ",".join(lessons), ar(len(lessons)), plural_points(max_points))
+        % (data_map, ",".join(lessons), max_points)
     )
 
 

@@ -342,7 +342,7 @@
 
     function paint() {
       var t = unitPoints(us, total);
-      scoreEl.textContent = ar(t.correct) + ' من ' + ar(total);
+      scoreEl.textContent = t.answered ? ar(t.correct) + ' من ' + ar(total) : 'لم تجب بعد';
       if (barEl) barEl.style.width = Math.round(100 * t.answered / total) + '%';
       if (unitPtsEl) unitPtsEl.textContent = pts(t.points);
       if (t.answered >= total && resultEl) {
@@ -659,7 +659,7 @@
 
     function paint() {
       var t = unitPoints(us, total);
-      scoreEl.textContent = ar(t.correct) + ' من ' + ar(total);
+      scoreEl.textContent = t.answered ? ar(t.correct) + ' من ' + ar(total) : 'لم تجب بعد';
       if (barEl) barEl.style.width = Math.round(100 * t.answered / total) + '%';
       if (unitPtsEl) unitPtsEl.textContent = pts(t.points);
       if (t.answered >= total && resultEl) {
@@ -790,9 +790,18 @@
     var fill = document.getElementById('course-bar');
     if (fill) fill.style.width = pct + '%';
     var label = document.getElementById('course-label');
-    if (label) label.textContent = 'الدروس المكتملة ' + ar(done) + ' من ' + ar(lessonIds.length);
+    if (label) {
+      label.textContent = done
+        ? 'الدروس المكتملة ' + ar(done) + ' من ' + ar(lessonIds.length)
+        : 'لم تبدأ أي درس بعد';
+    }
     var pEl = document.getElementById('course-points');
-    if (pEl) pEl.textContent = pts(points);
+    var maxPoints = parseInt(course.getAttribute('data-max-points'), 10) || 0;
+    if (pEl) {
+      pEl.textContent = points
+        ? ar(points) + ' من ' + ar(maxPoints) + ' نقطة'
+        : 'لم تحصل على نقاط بعد';
+    }
     var cont = document.getElementById('continue');
     if (cont) {
       var target = lastHere ? cstate.last : firstOpen;
