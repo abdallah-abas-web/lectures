@@ -252,41 +252,9 @@ def step_html(step, i, terms, counts):
     if kind == "keep":
         return ""
     if kind == "ask":
-        return ('<div class="step step-ask" data-i="%d"><p class="step-tag">سؤال لنفسك</p>'
-                '<p class="ask-q">%s</p>'
-                '<button class="rc-toggle" type="button" aria-expanded="false">أظهر الجواب</button>'
-                '<p class="rc-a" hidden>%s</p></div>' % (i, esc(step["q"]), esc(step["a"])))
+        return ""
     if kind == "cmp":
-        cols = list(step["cols"])
-        n = len(step["rows"][0])
-        # The first column always holds the row label. When the data gives one
-        # header fewer than there are cells, that label column gets a blank
-        # corner so every header sits over the cells it names.
-        if len(cols) == n - 1:
-            heads = [""] + cols
-        elif len(cols) == n:
-            heads = cols
-        else:
-            raise SystemExit("cmp table in step %d: %d headers for %d cells"
-                             % (i, len(cols), n))
-        lab = {2: 42, 3: 36, 4: 32}.get(n, 34)
-        rest = (100 - lab) / (n - 1)
-        cg = '<colgroup><col class="cmp-lab">%s</colgroup>' % (
-            '<col>' * (n - 1))
-        head = "".join('<th scope="col"%s>%s</th>'
-                       % (' class="cmp-corner"' if j == 0 and not heads[0] else "", esc(c))
-                       for j, c in enumerate(heads))
-        rows = ""
-        for row in step["rows"]:
-            cells = "".join(
-                ('<th scope="row">%s</th>' if j == 0 else "<td>%s</td>") % esc(c)
-                for j, c in enumerate(row))
-            rows += "<tr>%s</tr>" % cells
-        return ('<div class="step step-cmp" data-i="%d"><p class="step-tag">قارن</p>'
-                '<h2 class="step-h">%s</h2><div class="cmp-wrap"><table class="cmp" '
-                'style="--cmp-lab:%d%%;--cmp-col:%.4f%%">'
-                '%s<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div></div>'
-                % (i, esc(step["h"]), lab, rest, cg, head, rows))
+        return ""
     h = '<h2 class="step-h">%s</h2>' % esc(step["h"]) if step.get("h") else ""
     body = (rich_blocks(step["p"], terms, counts) if "[[" in step["p"]
             else '<p class="step-body">%s</p>' % with_terms(step["p"], terms, counts))
@@ -527,6 +495,8 @@ def unit_body(unit, idx, units, prefix, vprefix=None, nav_home="index.html", nav
     if unit.get("lead"):
         b.append('<p class="lead">%s</p>' % esc(unit["lead"]))
     b.append(video_block(unit, prefix, vprefix))
+    if (unit.get("video") or {}).get("missing"):
+        b.append('<p class="soon-lead">المراجعة المكتوبة جاهزة، والشرح المسموع قيد الإعداد</p>')
     if unit.get("review"):
         b.append(review_block(unit))
     else:

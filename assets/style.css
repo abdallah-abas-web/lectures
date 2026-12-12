@@ -136,6 +136,7 @@ body {
 .soon-frame { text-align: center; padding: 20px; }
 .soon-frame p:first-child { font-weight: 700; font-size: 17px; }
 .soon-frame .soon-note { margin-top: 8px; font-size: 13.5px; max-width: 34em; }
+.soon-lead { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
 .review { margin: 26px 0 0; }
 .rev-head {
   display: flex; align-items: baseline; justify-content: space-between;
