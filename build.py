@@ -158,7 +158,7 @@ def video_block(unit, prefix, vprefix=None):
     start = float(v.get("start") or 0)
     end = float(v.get("end") or 0)
     poster = vprefix + "video/posters/%s.jpg" % unit["id"]
-    if not os.path.exists(os.path.join(ROOT, src)):
+    if v.get("missing") or not os.path.exists(os.path.join(ROOT, src)):
         return ('<section class="player"><div class="frame16 soon-frame">'
                 '<p>الفيديو قيد الإعداد</p>'
                 '<p class="soon-note">الشرح المسموع لهذا الدرس لم يسجل بعد، والمراجعة المكتوبة جاهزة تحت.</p>'
@@ -250,8 +250,7 @@ def rich(text, terms, counts):
 def step_html(step, i, terms, counts):
     kind = step.get("k", "text")
     if kind == "keep":
-        return ('<div class="step step-keep" data-i="%d"><p class="step-tag">احفظ هذا</p>'
-                '<p class="step-body">%s</p></div>' % (i, esc(step["p"])))
+        return ""
     if kind == "ask":
         return ('<div class="step step-ask" data-i="%d"><p class="step-tag">سؤال لنفسك</p>'
                 '<p class="ask-q">%s</p>'
@@ -300,9 +299,7 @@ def review_block(unit):
     if not r:
         return ""
     b = ['<section class="review" id="review">']
-    b.append('<div class="rev-head"><p class="rev-k">المراجعة</p>'
-             '<p class="rev-legend"><span><mark class="imp imp-r">أحمر</mark> قاعدة شدد عليها المحاضر</span>'
-             '<span><mark class="imp imp-b">أزرق</mark> تعريف أو ضابط</span></p></div>')
+    b.append('<div class="rev-head"><p class="rev-k">المراجعة</p></div>')
     if r.get("sum"):
         b.append('<p class="rev-sum">%s</p>' % esc(r["sum"]))
     terms = r.get("terms") or []
@@ -331,9 +328,7 @@ def lesson_block(unit):
     if not steps:
         return ""
     counts = {}
-    b = ['<div class="sep"><span>الدرس</span></div>',
-         '<p class="legend"><span><mark class="imp imp-r">أحمر</mark> قاعدة شدد عليها المحاضر</span>'
-         '<span><mark class="imp imp-b">أزرق</mark> تعريف أو ضابط</span></p>']
+    b = ['<div class="sep"><span>الدرس</span></div>']
     b.append('<div class="steps" id="steps" data-total="%d">' % len(steps))
     for i, step in enumerate(steps, 1):
         b.append(step_html(step, i, terms, counts))
