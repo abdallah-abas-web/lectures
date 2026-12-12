@@ -1,34 +1,42 @@
 #!/usr/bin/env python3
-"""Render a lesson clip: one slide per segment, timed to that segment's narration.
+"""Render a lesson clip: a light paper canvas, the cast, and movement that follows the voice.
 
-    python3 tools/make_clip.py script.json out.mp4
+    python3 tools/make_clip.py script.json out.mp4              # whole clip
+    python3 tools/make_clip.py script.json out.mp4 --seg 3      # one segment only
 
 script.json:
-  {"title": "...", "segments": [{"wav": "seg1.wav", "kicker": "...", "lines": ["...", "..."]}]}
+  {"title": "...", "footer": "...", "segments": [
+     {"wav": "seg1.wav", "example_wav": "ex1.wav", "kicker": "...",
+      "lines": ["..."], "hl": ["كلمة"],
+      "example": {"label": "المثال", "items": ["...", "..."]},
+      "scene": [{"a": "cast-man-young", "h": 344}]}]}
 
-Each segment's slide lasts its wav duration plus a short tail, so the picture
-follows the voice instead of a fixed clock.
+Every movement is tied to the narration: a line lands when its slice of the
+voice starts, the example card lands with the spoken example, the cast enters on
+the first line, holds with a small idle, and leaves with the segment.
 """
-import json, os, subprocess, sys, tempfile
+import json, math, os, subprocess, sys, tempfile
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1920, 1080
-INK = (247, 243, 236)
-MUTED = (176, 166, 152)
+FPS = 25
+
+INK = (57, 53, 54)
+MUTED = (120, 112, 108)
 GOLD = (189, 157, 96)
 GOLD_SOFT = (225, 176, 118)
-BG = (26, 23, 21)
-CARD = (36, 31, 27)
-FONT = os.path.join(os.path.dirname(__file__), "fonts", "Cairo.ttf")
+PAPER = (250, 247, 240)
+CARD = (245, 237, 220)
+PILL = (250, 243, 229)
+LINE = (228, 222, 210)
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FONT = os.path.join(HERE, "fonts", "Cairo.ttf")
+ASSETS = os.path.join(HERE, "..", "video", "assets")
+ALPHAS = [0, 0.12, 0.25, 0.38, 0.5, 0.65, 0.8, 1.0]
 
 
-def ar(text):
-    # PIL shapes Arabic itself through raqm; reshaping here would double it.
-    return text
-
-
-def font(size, weight="Regular"):
-    # Cairo ships as a single variable file; PIL picks the default instance.
+def font(size):
     return ImageFont.truetype(FONT, size)
 
 
@@ -36,7 +44,7 @@ def wrap(draw, text, fnt, max_w):
     words, lines, cur = text.split(), [], ""
     for w in words:
         trial = (cur + " " + w).strip()
-        if draw.textlength(ar(trial), font=fnt, direction="rtl", language="ar") <= max_w or not cur:
+        if draw.textlength(trial, font=fnt, direction="rtl", language="ar") <= max_w or not cur:
             cur = trial
         else:
             lines.append(cur)
@@ -46,46 +54,274 @@ def wrap(draw, text, fnt, max_w):
     return lines
 
 
-def slide(seg, out_png, footer, upto=None, show_example=False):
-    img = Image.new("RGB", (W, H), BG)
+def ease(t):
+    """ease-out cubic: fast start, soft landing"""
+    t = min(1.0, max(0.0, t))
+    return 1 - (1 - t) ** 3
+
+
+def step(alpha):
+    return ALPHAS[min(len(ALPHAS) - 1, max(0, int(round(alpha * (len(ALPHAS) - 1)))))]
+
+
+def faded(layer, a):
+    """one alpha step of a layer, cached by the caller"""
+    if a >= 1.0:
+        return layer
+    r, g, b, al = layer.split()
+    al = al.point(lambda v: int(v * a))
+    return Image.merge("RGBA", (r, g, b, al))
+
+
+class Layer:
+    """a pasted image with a few cached alpha steps"""
+
+    def __init__(self, img, steps=(1.0,)):
+        self.img = img
+        self.cache = {}
+        for a in steps:
+            self.cache[step(a)] = faded(img, step(a))
+
+    def at(self, alpha):
+        return self.cache.get(step(alpha)) or faded(self.img, step(alpha))
+
+
+def text_layer(text, fnt, fill, max_w=None):
+    d = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+    rows = wrap(d, text, fnt, max_w) if max_w else [text]
+    wid = int(max(d.textlength(r, font=fnt, direction="rtl", language="ar") for r in rows)) + 8
+    lh = int(fnt.size * 1.55)
+    img = Image.new("RGBA", (wid + 12, lh * len(rows) + 12), (0, 0, 0, 0))
+    dd = ImageDraw.Draw(img)
+    for i, r in enumerate(rows):
+        dd.text((img.width - 6, 4 + i * lh), r, font=fnt, fill=fill,
+                anchor="ra", direction="rtl", language="ar")
+    return img
+
+
+def asset_layer(name, h):
+    p = Image.open(os.path.join(ASSETS, name + ".png")).convert("RGBA")
+    w = round(p.width * h / p.height)
+    return p.resize((w, int(h)), Image.LANCZOS)
+
+
+def tilts(img, degs=(-4, -2, 2, 4)):
+    return {d: img.rotate(d, resample=Image.BICUBIC, expand=True) for d in degs}
+
+
+def paper_canvas(footer, pattern):
+    img = Image.new("RGB", (W, H), PAPER)
     d = ImageDraw.Draw(img)
-    # frame line
-    d.rounded_rectangle([40, 40, W - 40, H - 40], radius=26, outline=(58, 50, 42), width=2)
-    # academy name
-    f_small = font(30)
-    d.text((W - 90, 84), "أكاديمية رؤية القانون", font=f_small, fill=GOLD, anchor="ra", direction="rtl", language="ar")
-    d.line([(W - 90 - 220, 140), (W - 90, 140)], fill=(96, 80, 55), width=2)
-    # kicker
-    y = 250
-    if seg.get("kicker"):
-        f_k = font(38)
-        d.text((W - 90, y), seg["kicker"], font=f_k, fill=GOLD_SOFT, anchor="ra", direction="rtl", language="ar")
-        y += 90
-    # lines, built in one at a time
-    f_big = font(74)
-    lines = seg.get("lines") or []
-    if upto is not None:
-        lines = lines[:upto]
-    for raw in lines:
-        for line in wrap(d, raw, f_big, W - 260):
-            d.text((W - 90, y), line, font=f_big, fill=INK, anchor="ra", direction="rtl", language="ar")
-            y += 104
-    # the concrete example, as its own strip
-    if show_example and seg.get("example"):
-        ex = seg["example"]
-        f_lab = font(28)
-        f_ex = font(42)
-        box_top = H - 250
-        d.rounded_rectangle([W - 1500, box_top, W - 90, box_top + 120], radius=18,
-                            fill=CARD, outline=(74, 62, 48), width=2)
-        d.text((W - 120, box_top + 18), ex.get("label", "مثال"), font=f_lab, fill=GOLD_SOFT,
-               anchor="ra", direction="rtl", language="ar")
-        d.text((W - 120, box_top + 58), "   •   ".join(ex.get("items") or []), font=f_ex,
-               fill=INK, anchor="ra", direction="rtl", language="ar")
-    # footer
-    f_foot = font(26)
-    d.text((90, H - 96), footer, font=f_foot, fill=MUTED, anchor="la", direction="rtl", language="ar")
-    img.save(out_png)
+    d.rounded_rectangle([36, 36, W - 36, H - 36], radius=24, outline=LINE, width=2)
+    d.text((W - 100, 76), "أكاديمية رؤية القانون", font=font(30), fill=GOLD,
+           anchor="ra", direction="rtl", language="ar")
+    d.line([(W - 100 - 210, 134), (W - 100, 134)], fill=GOLD_SOFT, width=3)
+    if footer:
+        d.text((90, H - 96), footer, font=font(26), fill=MUTED, anchor="la",
+               direction="rtl", language="ar")
+    return img
+
+
+def make_pattern():
+    """a fine gold lattice, low opacity, on its own tile that drifts"""
+    tw, th = 160, 160
+    t = Image.new("RGBA", (tw, th), (0, 0, 0, 0))
+    d = ImageDraw.Draw(t)
+    for i in range(-th, tw + th, 40):
+        d.line([(i, 0), (i + th, th)], fill=GOLD + (16,), width=1)
+        d.line([(i, th), (i + th, 0)], fill=GOLD + (16,), width=1)
+    big = Image.new("RGBA", (W + 320, H + 320), (0, 0, 0, 0))
+    for x in range(0, big.width, tw):
+        for y in range(0, big.height, th):
+            big.paste(t, (x, y), t)
+    return big
+
+
+def example_geometry(d, items, label, col0, col1, top, tsz=46):
+    pad, gap, pillh = 44, 20, 92
+    widths = [round(d.textlength(t, font=font(tsz), direction="rtl", language="ar")) + 48 for t in items]
+    row = sum(widths) + gap * (len(items) - 1)
+    cardw = row + pad * 2
+    if cardw > col1 - col0:
+        raise SystemExit("example set does not fit the column at %dpx: %s" % (tsz, items))
+    cx = (col0 + col1) // 2
+    x0 = cx - cardw // 2
+    label_h, gap1, gap2 = 40, 18, 24
+    cardh = pad + label_h + gap1 + gap2 + pillh + pad
+    return dict(x0=x0, w=cardw, h=cardh, pad=pad, gap=gap, pillh=pillh, widths=widths,
+                cx=cx, top=top, ry=top + pad + label_h + gap1, ptop=top + pad + label_h + gap1 + gap2,
+                label=label, items=items, tsz=tsz)
+
+
+def draw_card(geo):
+    img = Image.new("RGBA", (geo["w"] + 8, geo["h"] + 8), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([4, 4, 4 + geo["w"], 4 + geo["h"]], radius=20, fill=CARD, outline=GOLD_SOFT, width=2)
+    d.text((4 + geo["w"] // 2, 4 + geo["pad"]), geo["label"], font=font(30), fill=GOLD,
+           anchor="ma", direction="rtl", language="ar")
+    d.line([(4 + geo["pad"], 4 + geo["ry"] - geo["top"]), (4 + geo["w"] - geo["pad"], 4 + geo["ry"] - geo["top"])],
+           fill=GOLD_SOFT, width=2)
+    return img
+
+
+def draw_pill(text, w, h, tsz=46):
+    img = Image.new("RGBA", (w + 6, h + 6), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([3, 3, 3 + w, 3 + h], radius=h // 2, fill=PILL, outline=GOLD_SOFT, width=2)
+    d.text((3 + w // 2, 3 + h // 2), text, font=font(tsz), fill=INK, anchor="mm",
+           direction="rtl", language="ar")
+    return img
+
+
+class Segment:
+    def __init__(self, seg, footer, talk, ex_len):
+        self.seg = seg
+        self.footer = footer
+        self.talk = talk
+        self.ex_len = ex_len
+        self.total = talk + ex_len
+        self.lines = seg.get("lines") or []
+        self.hl = seg.get("hl") or []
+        self.pattern = make_pattern()
+        self.base = paper_canvas(footer, self.pattern)
+        d = ImageDraw.Draw(self.base)
+        self.scene = seg.get("scene") or []
+        self.right = W - 100
+        self.col0, self.col1 = (700, self.right) if self.scene else (90, self.right)
+        self.line_layers = []
+        self.line_times = []
+        n = max(1, len(self.lines))
+        for i, raw in enumerate(self.lines):
+            self.line_layers.append(Layer(text_layer(raw, font(46 if self.scene else 54), INK,
+                                                    self.col1 - self.col0)))
+            self.line_times.append(self.talk * i / n)
+        self.y0 = 300 if not seg.get("kicker") else 300
+        self.geo = None
+        if seg.get("example"):
+            ex = seg["example"]
+            self.geo = example_geometry(d, ex.get("items") or [], ex.get("label", "المثال"),
+                                        self.col0, self.col1, 556)
+            self.card = Layer(draw_card(self.geo), steps=[0.25, 0.5, 0.75, 1.0])
+            self.pills = []
+            px = self.geo["x0"] + self.geo["w"] - self.geo["pad"]
+            for t, w in zip(self.geo["items"], self.geo["widths"]):
+                self.pills.append((Layer(draw_pill(t, w, self.geo["pillh"]), steps=[0.25, 0.5, 0.75, 1.0]),
+                                   px - w, self.geo["ptop"]))
+                px -= w + self.geo["gap"]
+        self.card_bottom = (self.geo["top"] + self.geo["h"]) if self.geo else 806
+        # the cast
+        self.cast = []
+        items = []
+        for it in self.scene:
+            img = asset_layer(it["a"], it.get("h", 320))
+            items.append((it, img))
+        widths = [im.width for _, im in items]
+        gap = 18
+        total = sum(widths) + gap * (max(0, len(items) - 1))
+        room = (self.col0 - 40) - 120
+        if total > room and items:
+            k = (room - gap * (len(items) - 1)) / float(sum(widths))
+            items = [(it, im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.LANCZOS))
+                     for it, im in items]
+            widths = [im.width for _, im in items]
+        x = 120
+        for (it, im), w in zip(items, widths):
+            prop = it["a"].startswith("prop-")
+            lyr = Layer(im, steps=[0.25, 0.5, 0.75, 1.0])
+            self.cast.append(dict(layer=lyr, x=x, y=self.card_bottom - im.height, prop=prop,
+                                  tilts=tilts(im) if prop else None))
+            x += w + gap
+        self.cast_end = x - gap
+
+    def frame(self, t):
+        img = self.base.copy()
+        # drifting lattice, a few pixels only
+        dx = int(6 * math.sin(2 * math.pi * t / 14.0))
+        dy = int(4 * math.sin(2 * math.pi * t / 19.0))
+        img.paste(self.pattern.crop((160 + dx, 160 + dy, 160 + dx + W, 160 + dy + H)), (0, 0),
+                  self.pattern.crop((160 + dx, 160 + dy, 160 + dx + W, 160 + dy + H)))
+        d = ImageDraw.Draw(img)
+
+        # cast: enter on the first line, hold with a small idle, leave with the segment
+        appear = 0.25
+        leave = max(appear + 0.4, self.total - 0.7)
+        for i, c in enumerate(self.cast):
+            a_in = ease((t - appear - i * 0.12) / 0.6)
+            a_out = 1.0 if t < leave else ease((self.total - t) / 0.5)
+            a = min(a_in, a_out)
+            if a <= 0:
+                continue
+            bob = int(5 * math.sin(2 * math.pi * (t / 3.4) + i))
+            slide = int(-56 * (1 - a_in))
+            lyr = c["layer"]
+            img_at = lyr.at(a)
+            if c["prop"]:
+                # a prop tilts while it holds, on its own slow beat
+                deg = 4 * math.sin(2 * math.pi * (t / 5.2) + i)
+                pick = min(c["tilts"], key=lambda k: abs(k - deg))
+                tim = faded(c["tilts"][pick], step(a)) if step(a) < 1.0 else c["tilts"][pick]
+                img.paste(tim, (c["x"] + slide - (tim.width - lyr.img.width) // 2,
+                                c["y"] + bob - (tim.height - lyr.img.height) // 2), tim)
+            else:
+                img.paste(img_at, (c["x"] + slide, c["y"] + bob), img_at)
+        if self.cast:
+            d.line([(112, self.card_bottom + 4), (self.col0 - 60, self.card_bottom + 4)], fill=LINE, width=3)
+
+        # lines land with the narration, from the right
+        y = self.y0
+        if self.seg.get("kicker"):
+            d.text((self.right, 196), self.seg["kicker"], font=font(42), fill=GOLD,
+                   anchor="ra", direction="rtl", language="ar")
+        for i, lyr in enumerate(self.line_layers):
+            a = ease((t - self.line_times[i]) / 0.45)
+            # keyword sweep, under the words, in time with the word being said
+            if a >= 0.99 and self.hl:
+                for word in self.hl:
+                    if word in self.lines[i]:
+                        sw = ease((t - self.line_times[i] - 0.25) / 0.55)
+                        if sw > 0:
+                            box = self.word_box(self.lines[i], word, y)
+                            if box:
+                                x1, y1, x2, y2 = box
+                                xa = x1 + (x2 - x1) * (1 - sw)
+                                d.rounded_rectangle([xa, y1 + 8, x2, y2 - 8], radius=10,
+                                                    fill=(246, 234, 210))
+            if a > 0:
+                off = int(46 * (1 - a))
+                im = lyr.at(a)
+                img.paste(im, (self.right - im.width + 6 + off, y - 4), im)
+            y += lyr.img.height - 12
+
+        # the example card and its chips, landing with the spoken example
+        if self.geo:
+            t0 = self.talk + 0.15
+            a = ease((t - t0) / 0.5)
+            if a > 0:
+                off = int(26 * (1 - a))
+                im = self.card.at(a)
+                img.paste(im, (self.geo["x0"] - 4, self.geo["top"] - 4 + off), im)
+            for k, (lyr, px, py) in enumerate(self.pills):
+                ap = ease((t - t0 - 0.18 - k * 0.1) / 0.35)
+                if ap > 0:
+                    im = lyr.at(ap)
+                    img.paste(im, (px - 3, py - 3 + int(12 * (1 - ap))), im)
+
+        # a thin gold progress line along the bottom edge
+        pw = int((W - 72) * min(1.0, t / max(0.1, self.total)))
+        d.rounded_rectangle([36, H - 44, 36 + max(8, pw), H - 40], radius=2, fill=GOLD)
+        return img
+
+    def word_box(self, line, word, y):
+        fnt = font(46 if self.scene else 54)
+        d = ImageDraw.Draw(self.base)
+        total = d.textlength(line, font=fnt, direction="rtl", language="ar")
+        idx = line.find(word)
+        if idx < 0:
+            return None
+        before = line[:idx]
+        x_right = self.right - d.textlength(before, font=fnt, direction="rtl", language="ar")
+        w = d.textlength(word, font=fnt, direction="rtl", language="ar")
+        return (int(x_right - w), int(y), int(x_right), int(y + fnt.size * 1.5))
 
 
 def dur(path):
@@ -94,67 +330,61 @@ def dur(path):
     return float(out.stdout.strip() or 0)
 
 
+def build_audio(seg, i, tmp):
+    wav = seg["wav"]
+    ex_wav = seg.get("example_wav")
+    if ex_wav:
+        joined = os.path.join(tmp, "a%02d.wav" % i)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-i", ex_wav,
+                        "-filter_complex",
+                        "[0:a]aresample=48000[a];[1:a]aresample=48000[b];"
+                        "[a]apad=pad_dur=0.35[a2];[a2][b]concat=n=2:v=0:a=1[out]",
+                        "-map", "[out]", joined], check=True)
+        return joined
+    return wav
+
+
+def render_segment(seg, footer, i, out_mp4, tmp):
+    wav = build_audio(seg, i, tmp)
+    ex_len = dur(seg["example_wav"]) if seg.get("example_wav") else 0.0
+    total_audio = dur(wav)
+    talk = max(0.5, total_audio - ex_len)
+    s = Segment(seg, footer, talk, ex_len)
+    n = max(1, int(round(s.total * FPS)))
+    cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
+           "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-", "-i", wav,
+           "-af", "apad=pad_dur=0.45,aresample=48000",
+           "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+           "-c:a", "aac", "-b:a", "160k", "-shortest", out_mp4]
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    for k in range(n):
+        p.stdin.write(s.frame(k / float(FPS)).tobytes())
+    p.stdin.close()
+    p.wait()
+    return out_mp4
+
+
 def main():
     script = json.load(open(sys.argv[1], encoding="utf-8"))
     out = sys.argv[2]
+    only = None
+    if "--seg" in sys.argv:
+        only = int(sys.argv[sys.argv.index("--seg") + 1])
     tmp = tempfile.mkdtemp(prefix="clip-")
+    footer = script.get("footer", script.get("title", ""))
+    segs = script["segments"]
     parts = []
-    for i, seg in enumerate(script["segments"], 1):
-        wav = seg["wav"]
-        ex_wav = seg.get("example_wav")
-        if ex_wav:
-            # narration, a short breath, then the spoken example: the example state
-            # holds the screen for exactly as long as that line takes
-            joined = os.path.join(tmp, "a%02d.wav" % i)
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-i", ex_wav,
-                            "-filter_complex",
-                            "[0:a]aresample=48000[a];[1:a]aresample=48000[b];"
-                            "[a]apad=pad_dur=0.35[a2];[a2][b]concat=n=2:v=0:a=1[out]",
-                            "-map", "[out]", joined], check=True)
-            wav = joined
-        audio = dur(wav)
-        ex_len = dur(ex_wav) if ex_wav else 0.0
-        talk = max(0.4, audio - ex_len)
-        lines = seg.get("lines") or []
-        states = max(1, len(lines))
-        # each bullet gets its own slice of the narration, so the page fills as he speaks
-        slice_len = talk / states
-        frames = []
-        for k in range(1, states + 1):
-            png = os.path.join(tmp, "s%02d_%02d.png" % (i, k))
-            slide(seg, png, script.get("footer", script.get("title", "")),
-                  upto=k, show_example=(k == states and not ex_wav))
-            frames.append(png)
-        if ex_wav:
-            png = os.path.join(tmp, "s%02d_ex.png" % i)
-            slide(seg, png, script.get("footer", script.get("title", "")),
-                  upto=states, show_example=True)
-            frames.append(png)
-        sil = os.path.join(tmp, "v%02d.mp4" % i)
-        state_parts = []
-        for k, png in enumerate(frames):
-            if ex_wav and k == len(frames) - 1:
-                ln = ex_len
-            else:
-                ln = slice_len
-            st = os.path.join(tmp, "st%02d_%02d.mp4" % (i, k))
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", png,
-                            "-t", "%.3f" % max(0.08, ln),
-                            "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage",
-                            "-pix_fmt", "yuv420p", "-r", "25", st], check=True)
-            state_parts.append(st)
-        slist = os.path.join(tmp, "sl%02d.txt" % i)
-        with open(slist, "w") as fh:
-            for st in state_parts:
-                fh.write("file '%s'\n" % st)
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
-                        "-i", slist, "-c", "copy", sil], check=True)
+    for i, seg in enumerate(segs, 1):
+        if only is not None and i != only:
+            continue
         part = os.path.join(tmp, "p%02d.mp4" % i)
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", sil, "-i", wav,
-                        "-af", "apad=pad_dur=0.45,aresample=48000",
-                        "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", part],
-                       check=True)
+        render_segment(seg, footer, i, part, tmp)
         parts.append(part)
+        print("segment %d -> %s (%.1fs)" % (i, part, dur(part)), flush=True)
+    if len(parts) == 1:
+        subprocess.run(["cp", parts[0], out], check=True)
+        print("wrote", out, "%.1fs" % dur(out))
+        return
     listing = os.path.join(tmp, "list.txt")
     with open(listing, "w") as fh:
         for p in parts:

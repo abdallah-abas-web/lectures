@@ -45,24 +45,35 @@ def frame(out, phone=None):
         d.text((right, y), ln, font=fnt, fill=INK, anchor="ra", direction="rtl", language="ar")
         y += 82
 
-    # example strip: label on its own line above the rule, items below at 44px
-    strip = [760, 600, W - 88, 806]
-    d.rounded_rectangle(strip, radius=18, fill=TINT, outline=GOLD_SOFT, width=2)
-    d.text((strip[2] - 32, strip[1] + 24), "المثال", font=f(30), fill=GOLD,
-           anchor="ra", direction="rtl", language="ar")
-    rule_y = strip[1] + 78
-    d.line([(strip[2] - 26, rule_y), (strip[0] + 26, rule_y)], fill=GOLD_SOFT, width=2)
-    x = strip[2] - 32
+    # example strip: chips on one row, centred on the strip axis, equal padding
+    col0, col1 = 700, W - 88
+    cx = (col0 + col1) // 2
+    pad, gap, pillh, tsz = 44, 20, 92, 46
     items = ["الجمل", "عشرين إردبا من الحبوب", "سلعة ثالثة"]
-    for i, it in enumerate(items):
-        d.text((x, rule_y + 24), it, font=f(44), fill=INK, anchor="ra", direction="rtl", language="ar")
-        x -= d.textlength(it, font=f(44), direction="rtl", language="ar") + 30
-        if i < len(items) - 1:
-            d.ellipse([x - 12, rule_y + 52, x - 4, rule_y + 60], fill=GOLD_SOFT)
-            x -= 26
+    widths = [round(d.textlength(t, font=f(tsz), direction="rtl", language="ar")) + 48 for t in items]
+    row = sum(widths) + gap * (len(items) - 1)
+    cardw = row + pad * 2
+    assert cardw <= col1 - col0, "example set does not fit the column: %d" % cardw
+    x0 = cx - cardw // 2
+    top = 556
+    label_h, gap1, gap2 = 40, 18, 24
+    cardh = pad + label_h + gap1 + gap2 + pillh + pad
+    d.rounded_rectangle([x0, top, x0 + cardw, top + cardh], radius=20, fill=TINT, outline=GOLD_SOFT, width=2)
+    d.text((cx, top + pad), "المثال", font=f(30), fill=GOLD, anchor="ma", direction="rtl", language="ar")
+    ry = top + pad + label_h + gap1
+    d.line([(x0 + pad, ry), (x0 + cardw - pad, ry)], fill=GOLD_SOFT, width=2)
+    px = x0 + cardw - pad
+    for it, pw in zip(items, widths):
+        ptop = ry + gap2
+        d.rounded_rectangle([px - pw, ptop, px, ptop + pillh], radius=pillh // 2,
+                            fill=(250, 243, 229), outline=GOLD_SOFT, width=2)
+        d.text(((px - pw) + pw // 2, ptop + pillh // 2), it, font=f(tsz), fill=INK,
+               anchor="mm", direction="rtl", language="ar")
+        px -= pw + gap
+    print("card", cardw, "row", row, "col", col1 - col0)
 
     # scene column: own space, clear gap before the strip, feet on the strip's baseline
-    ground = strip[3]
+    ground = top + cardh
     paste(img, "prop-sacks", 112, ground - 122, 122)
     paste(img, "cast-man-young", 190, ground - 344, 344)
     paste(img, "prop-camel", 322, ground - 218, 218)
