@@ -372,7 +372,7 @@
         quiz.hidden = true;
       }
     }
-    var writtenEl = document.getElementById('written');
+    var writtenEl = document.getElementById('written-wrap') || document.getElementById('written');
     if (enter) enter.addEventListener('click', function () {
       us.q = 1;
       save(state);

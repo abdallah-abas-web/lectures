@@ -258,8 +258,9 @@ def written_block(unit):
         return ""
     vocab = json.dumps(written_vocab(unit), ensure_ascii=False)
     return (
+        '<div id="written-wrap"%s>'
         '<div class="sep"><span>سؤال مقالي</span></div>'
-        '<section class="written" id="written" data-unit="%s"%s>'
+        '<section class="written" id="written" data-unit="%s">'
         '<p class="w-q">%s</p>'
         '<div class="w-passage" id="w-passage" hidden>'
         '<p class="w-label">من نص الدرس</p><p class="w-text">%s</p></div>'
@@ -270,7 +271,7 @@ def written_block(unit):
         '<span class="w-note">لا يدخل هذا السؤال في الاختبار ولا في النقاط، ويحفظ وحده.</span></div>'
         '<script type="application/json" id="w-vocab">%s</script>'
         '</section>'
-        % (unit["id"], " hidden" if (unit.get("questions") or []) else "",
+        % (" hidden" if (unit.get("questions") or []) else "", unit["id"],
            esc(w["q"]), esc(w["passage"]), vocab)
     )
 
