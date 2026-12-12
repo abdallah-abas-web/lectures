@@ -85,9 +85,9 @@
       if (barEl) barEl.style.width = Math.round(100 * t.answered / total) + '%';
       if (unitPtsEl) unitPtsEl.textContent = pts(t.points);
       if (t.answered >= total && resultEl) {
-        var msg = t.correct === total ? 'إجابة كاملة، أتقنت هذه المحطة.' :
+        var msg = t.correct === total ? 'إجابة كاملة، أتقنت هذا الدرس.' :
           (t.correct * 4 >= total * 3 ? 'مستوى جيد، راجع ما أخطأت فيه.' :
-            (t.correct * 2 >= total ? 'تحتاج مراجعة هذه المحطة.' : 'أعد قراءة الدرس ثم أعد المحاولة.'));
+            (t.correct * 2 >= total ? 'تحتاج مراجعة هذا الدرس.' : 'أعد قراءة الدرس ثم أعد المحاولة.'));
         resultText.textContent = 'أجبت ' + ar(t.correct) + ' من ' + ar(total) + '، ولك ' + pts(t.points) + '. ' + msg;
         resultEl.hidden = false;
       }
@@ -217,7 +217,7 @@
     var fill = document.getElementById('course-bar');
     if (fill) fill.style.width = pct + '%';
     var label = document.getElementById('course-label');
-    if (label) label.textContent = ar(done) + ' من ' + ar(rows.length) + ' محطات';
+    if (label) label.textContent = 'الدروس المكتملة ' + ar(done) + ' من ' + ar(rows.length);
     var pEl = document.getElementById('course-points');
     if (pEl) pEl.textContent = pts(points);
     var cont = document.getElementById('continue');

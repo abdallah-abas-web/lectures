@@ -137,21 +137,23 @@ def quiz_block(unit):
     has_video = bool(vv.get("file") or vv.get("part"))
     b = ['<section class="quiz%s" id="quiz" data-unit="%s" data-total="%d">'
          % ("" if not has_video else " locked", unit["id"], len(qs))]
-    b.append('<div class="quizhead"><h2>اختبار المحطة</h2>')
+    b.append('<div class="quizhead"><h2>اختبار الدرس</h2>')
     b.append('<p class="score" id="score" aria-live="polite">٠ من %s</p></div>' % ar(len(qs)))
     if has_video:
         b.append('<p class="lockline" id="lockline">يفتح الاختبار عند نهاية المقطع.</p>')
     b.append('<div class="meter"><i id="qbar"></i></div>')
     b.append(
-        '<p class="hint">%s لكل إجابة صحيحة، و%s عند إكمال أسئلة المحطة. مجموعك في المحطة: <span id="unit-points">٠</span>.</p>'
+        '<p class="hint">%s لكل إجابة صحيحة، و%s عند إكمال أسئلة الدرس. مجموعك في الدرس: <span id="unit-points">٠</span>.</p>'
         % (plural_points(PER_Q), plural_points(BONUS))
     )
     b.append('<div class="qwrap" id="qwrap">')
     for qi, q in enumerate(qs, 1):
-        b.append('<article class="q" data-correct="%d">' % q["correct"])
+        kind = q.get("type") or "mc"
+        opts = q["options"] if kind != "tf" else ["صحيح", "خطأ"]
+        b.append('<article class="q" data-correct="%d" data-type="%s">' % (q["correct"], kind))
         b.append("<p>%s %s</p>" % (ar(qi) + ".", esc(q["q"])))
         b.append('<div class="opts">')
-        for oi, o in enumerate(q["options"]):
+        for oi, o in enumerate(opts):
             b.append('<button class="opt" type="button" data-i="%d">%s</button>' % (oi, esc(o)))
         b.append("</div>")
         b.append('<p class="why" hidden>%s</p>' % esc(q["why"]))
@@ -176,11 +178,11 @@ def unit_body(unit, idx, units, prefix, vprefix=None):
     if idx > 0:
         nav.append('<a href="%s.html">السابق: %s</a>' % (units[idx - 1]["id"], esc(units[idx - 1]["title"])))
     else:
-        nav.append('<a href="index.html">كل المحطات</a>')
+        nav.append('<a href="index.html">كل الدروس</a>')
     if idx < len(units) - 1:
         nav.append('<a href="%s.html">التالي: %s</a>' % (units[idx + 1]["id"], esc(units[idx + 1]["title"])))
     else:
-        nav.append('<a href="index.html">كل المحطات</a>')
+        nav.append('<a href="index.html">كل الدروس</a>')
     nav.append("</nav>")
     b.append("".join(nav))
     return "".join(b)
@@ -193,21 +195,34 @@ def course_body(course, units):
     if course.get("source"):
         b.append('<p class="lead">%s</p>' % esc(course["source"]))
     b.append('<section class="progress-card" id="course-progress">')
-    b.append('<div class="progress-top"><strong id="course-label">٠ من %s محطات</strong>' % ar(total))
+    b.append('<div class="progress-top"><strong id="course-label">الدروس المكتملة ٠ من %s</strong>' % ar(total))
     b.append('<span><span id="course-points">٠</span> من %s</span></div>' % plural_points(max_points))
     b.append('<div class="meter"><i id="course-bar"></i></div>')
     b.append('<div class="progress-foot">')
     b.append('<a class="btn" id="continue" href="#" hidden>أكمل من حيث توقفت</a></div></section>')
-    b.append('<ul class="units">')
-    for i, u in enumerate(units):
-        b.append(
+    by_id = {u["id"]: u for u in units}
+
+    def row(u, badge):
+        return (
             '<li><a href="%s.html" data-unit="%s" data-questions="%d">'
             '<span class="badge">%s</span>'
             '<span class="body"><span class="t">%s</span><span class="m">%s أسئلة</span></span>'
             '<span class="status">لم تبدأ</span></a></li>'
-            % (u["id"], u["id"], len(u.get("questions") or []), ar(i), esc(u["title"]), ar(len(u.get("questions") or [])))
+            % (u["id"], u["id"], len(u.get("questions") or []), badge, esc(u["title"]),
+               ar(len(u.get("questions") or [])))
         )
-    b.append("</ul>")
+
+    intro = course.get("intro")
+    if intro and intro in by_id:
+        b.append('<ul class="units units-intro">%s</ul>' % row(by_id[intro], "مقدمة"))
+    for lec in course.get("lectures") or []:
+        b.append('<section class="lecture">')
+        b.append('<h2>%s</h2>' % esc(lec["title"]))
+        if lec.get("subtitle"):
+            b.append('<p class="lecture-sub">%s</p>' % esc(lec["subtitle"]))
+        rows = "".join(row(by_id[uid], ar(i + 1)) for i, uid in enumerate(lec["units"]) if uid in by_id)
+        b.append('<ul class="units">%s</ul>' % rows)
+        b.append("</section>")
     return "".join(b)
 
 
@@ -231,7 +246,7 @@ def build_all():
     for c in courses:
         course, units = load_course(c["slug"])
         cards.append(
-            '<a class="course" href="courses/%s/index.html"><h2>%s</h2><p>%s</p><p>%s محطات</p></a>'
+            '<a class="course" href="courses/%s/index.html"><h2>%s</h2><p>%s</p><p>الدروس: %s</p></a>'
             % (c["slug"], esc(course["title"]), esc(c.get("source", "")), ar(len(units)))
         )
         odir = os.path.join(OUT, c["slug"])
@@ -244,8 +259,8 @@ def build_all():
             n_q += len(u.get("questions") or [])
         n_units += len(units)
     page(os.path.join(ROOT, "index.html"), "المحاضرات",
-         "محاضرات مشروحة بالفيديو، لكل محطة درس واختبار.",
-         '<h1>المحاضرات</h1><p class="lead">كل محاضرة مقسمة إلى محطات، ولكل محطة فيديو ودرس واختبار.</p>'
+         "محاضرات مشروحة بالفيديو، لكل درس مقطع وشرح واختبار.",
+         '<h1>المحاضرات</h1><p class="lead">كل محاضرة مقسمة إلى دروس، ولكل درس مقطع وشرح واختبار.</p>'
          '<div style="display:grid;gap:14px">%s</div>' % "".join(cards),
          "", "", "")
     print("units: %d, questions: %d" % (n_units, n_q))

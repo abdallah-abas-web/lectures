@@ -205,3 +205,13 @@ h1 { font-size: clamp(24px, 5.2vw, 34px); line-height: 1.35; margin: 0 0 10px; f
 }
 .quiz.locked .qwrap { opacity: .45; pointer-events: none; }
 .quiz.locked .meter { opacity: .45; }
+
+/* lectures on the course page */
+.lecture { margin: 34px 0 0; }
+.lecture h2 { font-family: "Cairo", sans-serif; font-size: 21px; margin: 0 0 4px; }
+.lecture-sub { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
+.units-intro { margin: 26px 0 0; }
+
+/* true or false */
+.q[data-type="tf"] .opts { grid-template-columns: 1fr 1fr; }
+.q[data-type="tf"] .opt { text-align: center; }
