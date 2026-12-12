@@ -154,8 +154,11 @@ def video_block(unit, prefix, vprefix=None):
     if not os.path.exists(os.path.join(ROOT, src)):
         return ('<section class="player"><div class="frame16 soon-frame">'
                 '<p>شرح هذا الدرس قيد التسجيل</p></div></section>')
-    poster_attr = ' poster="%s"' % poster if os.path.exists(
-        os.path.join(ROOT, "video", "posters", unit["id"] + ".jpg")) else ""
+    poster_attr = ""
+    if v.get("poster"):
+        poster_attr = ' poster="%s%s"' % (vprefix, v["poster"])
+    elif not v.get("file") and os.path.exists(os.path.join(ROOT, "video", "posters", unit["id"] + ".jpg")):
+        poster_attr = ' poster="%s"' % poster
     return (
         '<section class="player">'
         '<div class="frame16">'
