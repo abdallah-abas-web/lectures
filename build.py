@@ -441,18 +441,22 @@ def written_block(unit):
         '<div class="sep"><span>سؤال مقالي</span></div>'
         '<section class="written" id="written" data-unit="%s">'
         '<p class="w-q">%s</p>'
-        '<div class="w-passage" id="w-passage" hidden>'
-        '<p class="w-label">من نص الدرس</p><p class="w-text">%s</p></div>'
+        '<div class="w-suggest" id="w-suggest" hidden></div>'
         '<label class="w-field"><span>إجابتك</span>'
         '<textarea id="w-answer" rows="6" spellcheck="false"></textarea></label>'
-        '<div class="w-suggest" id="w-suggest" hidden></div>'
+        '<div class="w-actions">'
+        '<button class="btn w-review" id="w-review" type="button">راجع إجابتي</button>'
+        '<button class="btn btn-quiet" id="w-show-model" type="button" hidden>أظهر صياغة الدرس</button>'
+        '</div>'
+        '<p class="w-feedback" id="w-feedback" hidden></p>'
+        '<div class="w-model" id="w-model-wrap" hidden><p class="w-text" id="w-model-text"></p></div>'
         '<div class="w-foot"><span class="w-saved" id="w-saved" hidden>محفوظ في هذا المتصفح</span>'
-        '<span class="w-note">تكتب إجابتك بمساعدة كلمات الدرس، ثم تُحفظ لك وحدها ولا تدخل في النقاط.</span></div>'
+        '<span class="w-note">تكتب إجابتك بنفسك، وتُحفظ لك وحدها ولا تدخل في النقاط.</span></div>'
         '<script type="application/json" id="w-vocab">%s</script>'
         '<script type="application/json" id="w-model">%s</script>'
         '</section></div>'
         % (" hidden" if (unit.get("questions") or []) else "", unit["id"],
-           esc(w["q"]), esc(w["passage"]), vocab,
+           esc(w["q"]), vocab,
            json.dumps(w.get("model") or w.get("passage") or "", ensure_ascii=False))
     )
 

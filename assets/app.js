@@ -319,7 +319,6 @@
     var wUnit = unitState(wState, wId);
     var area = document.getElementById('w-answer');
     var saved = document.getElementById('w-saved');
-    var passage = document.getElementById('w-passage');
     var saveTimer = null;
 
     /* word suggestions drawn from this lesson's own wording */
@@ -465,18 +464,66 @@
       area.addEventListener('blur', function () { save(wState); if (saved) saved.hidden = false; });
     }
 
-    var revealPassage = function () {
-      if (passage) passage.hidden = false;
-    };
-    if ('IntersectionObserver' in window && passage) {
-      var obs = new IntersectionObserver(function (entries) {
-        entries.forEach(function (en) { if (en.isIntersecting) { revealPassage(); obs.disconnect(); } });
-      }, { threshold: 0.35 });
-      obs.observe(written);
-    } else {
-      revealPassage();
+    /* review: feedback on what he wrote, then the model wording only if he asks for it */
+    var reviewBtn = document.getElementById('w-review');
+    var feedback = document.getElementById('w-feedback');
+    var showModel = document.getElementById('w-show-model');
+    var modelWrap = document.getElementById('w-model-wrap');
+    var modelTextEl = document.getElementById('w-model-text');
+
+    function keyWords() {
+      var seen = {};
+      var out = [];
+      modelWords.forEach(function (w) {
+        var n = normAr(w).replace(/[^\u0621-\u064A]/g, '');
+        if (n.length < 4 || seen[n]) return;
+        seen[n] = 1;
+        out.push(w);
+      });
+      return out.slice(0, 12);
     }
-    if (area) area.addEventListener('focus', revealPassage);
+
+    function review() {
+      if (!area || !feedback) return;
+      var typed = area.value.trim();
+      if (!typed) {
+        feedback.textContent = 'اكتب إجابتك أولا، ثم اطلب المراجعة.';
+        feedback.hidden = false;
+        return;
+      }
+      var words = typed.split(/\s+/).filter(Boolean);
+      var body = normAr(typed);
+      var keys = keyWords();
+      var missed = keys.filter(function (k) { return body.indexOf(normAr(k)) < 0; });
+      var used = keys.length - missed.length;
+      var msg = '';
+      if (words.length < 12) {
+        msg = 'إجابتك قصيرة: اشرح الفكرة أولا، ثم اضبطها بمثال من الدرس.';
+      } else if (used * 2 < keys.length) {
+        msg = 'الفكرة تحتاج كلمات الدرس نفسها، لا مرادفاتها.';
+      } else {
+        msg = 'غطيت أغلب كلمات الدرس الأساسية؛ راجع الترتيب وربط السبب بالنتيجة.';
+      }
+      if (missed.length) {
+        msg += ' لم تذكر: ' + missed.slice(0, 3).join('، ') + '. أضفها في موضعها من الجملة.';
+      }
+      feedback.textContent = msg;
+      feedback.hidden = false;
+      if (showModel) showModel.hidden = false;
+      SND.play('save');
+    }
+
+    if (reviewBtn) reviewBtn.addEventListener('click', review);
+    if (showModel) {
+      showModel.addEventListener('click', function () {
+        if (!modelWrap) return;
+        var open = modelWrap.hidden;
+        modelWrap.hidden = !open;
+        if (modelTextEl) modelTextEl.textContent = modelText;
+        showModel.textContent = open ? 'أخف صياغة الدرس' : 'أظهر صياغة الدرس';
+        SND.play(open ? 'open' : 'close');
+      });
+    }
   }
 
   /* ---------- unit page ---------- */
