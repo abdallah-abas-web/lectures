@@ -33,20 +33,93 @@
     return { points: p, correct: correct, answered: answered };
   }
 
+  /* settings menu */
+  var root = document.documentElement;
+  var mbtn = document.getElementById('menu-btn'), menu = document.getElementById('menu');
+  function closeMenu() {
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    if (mbtn) mbtn.setAttribute('aria-expanded', 'false');
+  }
+  if (mbtn && menu) {
+    mbtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var open = menu.hidden;
+      menu.hidden = !open;
+      mbtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', function (e) {
+      if (menu.hidden) return;
+      if (menu.contains(e.target) || mbtn.contains(e.target)) return;
+      closeMenu();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeMenu();
+    });
+  }
+
   /* theme */
-  var root = document.documentElement, tbtn = document.getElementById('theme');
+  var tbtn = document.getElementById('theme');
   function effective() {
     var set = root.getAttribute('data-theme');
     if (set) return set;
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
+  function themeLabel() {
+    if (tbtn) tbtn.textContent = effective() === 'dark' ? 'تغيير إلى الفاتح' : 'تغيير إلى الداكن';
+  }
+  themeLabel();
   if (tbtn) {
-    tbtn.textContent = effective() === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي';
     tbtn.addEventListener('click', function () {
       var next = effective() === 'dark' ? 'light' : 'dark';
       root.setAttribute('data-theme', next);
       try { localStorage.setItem('theme', next); } catch (e) {}
-      tbtn.textContent = next === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي';
+      themeLabel();
+      closeMenu();
+    });
+  }
+
+  /* back */
+  var backBtn = document.getElementById('back');
+  if (backBtn) {
+    backBtn.addEventListener('click', function () {
+      closeMenu();
+      if (window.history.length > 1) window.history.back();
+      else if (backBtn.getAttribute('data-up')) window.location.href = backBtn.getAttribute('data-up');
+    });
+  }
+
+  /* reset, confirmed in place */
+  var resetBtn = document.getElementById('reset');
+  if (resetBtn) {
+    var armed = false;
+    resetBtn.addEventListener('click', function () {
+      if (!armed) {
+        armed = true;
+        resetBtn.textContent = 'تأكيد مسح التقدم';
+        resetBtn.classList.add('armed');
+        resetBtn.setAttribute('aria-label', 'اضغط مرة أخرى لتأكيد مسح التقدم');
+        return;
+      }
+      try { localStorage.removeItem(KEY); } catch (e) {}
+      STATE = {};
+      window.location.reload();
+    });
+  }
+
+  /* save button: autosave already runs; this confirms it */
+  var saveBtn = document.getElementById('save-btn');
+  if (saveBtn) {
+    var t = null;
+    saveBtn.addEventListener('click', function () {
+      save();
+      saveBtn.textContent = 'تم الحفظ';
+      saveBtn.classList.add('saved');
+      clearTimeout(t);
+      t = setTimeout(function () {
+        saveBtn.textContent = 'حفظ';
+        saveBtn.classList.remove('saved');
+      }, 2200);
     });
   }
 

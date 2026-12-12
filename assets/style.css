@@ -63,9 +63,42 @@ body {
   color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   letter-spacing: -.2px;
 }
-.top-actions { display: inline-flex; align-items: center; gap: 10px; flex: none; }
-.top .up { color: var(--muted); text-decoration: none; font-size: 14px; }
-.top .up:hover { color: var(--accent); }
+.menu-wrap { position: relative; flex: none; }
+.menu-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px;
+  padding: 0 14px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--card); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600;
+  cursor: pointer;
+}
+.menu-btn[aria-expanded="true"] { border-color: var(--gold); color: var(--gold-ink); }
+.menu-bars, .menu-bars:before, .menu-bars:after {
+  display: block; width: 15px; height: 2px; background: currentColor; border-radius: 2px;
+}
+.menu-bars { position: relative; }
+.menu-bars:before, .menu-bars:after { content: ""; position: absolute; inset-inline-start: 0; }
+.menu-bars:before { top: -5px; }
+.menu-bars:after { top: 5px; }
+.menu {
+  position: absolute; inset-inline-end: 0; top: calc(100% + 8px); z-index: 30;
+  min-width: 232px; padding: 6px; display: grid; gap: 2px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(42, 40, 41, .16);
+}
+.menu-item {
+  display: block; width: 100%; text-align: start; text-decoration: none;
+  padding: 11px 12px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--ink); font: inherit; font-size: 15px; cursor: pointer;
+}
+.menu-item:hover, .menu-item:focus-visible { background: var(--gold-bg); color: var(--gold-ink); }
+.menu-item.reset { color: var(--no); border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; margin-top: 4px; padding-top: 13px; }
+.menu-item.reset.armed { background: var(--no-bg); font-weight: 700; }
+
+.save-btn {
+  flex: 0 0 auto; min-height: 44px; padding: 0 14px; border-radius: 12px;
+  border: 1px solid var(--gold); background: transparent; color: var(--gold-ink);
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.save-btn.saved { background: var(--gold-bg); border-color: var(--gold); }
 
 /* home hero */
 .hero { text-align: center; margin: 6px 0 30px; }

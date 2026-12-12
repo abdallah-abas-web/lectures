@@ -62,7 +62,15 @@ try {{ var t = localStorage.getItem('theme'); if (t) document.documentElement.se
 
 TOP = """<header class="top">
 <a class="brand" href="{brand_home}"><img class="brand-mark" src="{p}assets/brand/logo.svg" alt=""><span class="brand-name">{site}</span></a>
-<div class="top-actions"><a class="up" href="{home}">{home_label}</a><button class="theme" id="theme" type="button">الوضع الليلي</button></div>
+<div class="menu-wrap">
+<button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-bars" aria-hidden="true"></span>القائمة</button>
+<div class="menu" id="menu" hidden>
+<a class="menu-item" href="{channel}" target="_blank" rel="noopener">انضم إلى قناة الواتساب</a>
+<button class="menu-item" id="theme" type="button">تغيير إلى الداكن</button>
+<button class="menu-item" id="back" type="button" data-up="{home}">رجوع للخلف</button>
+<button class="menu-item reset" id="reset" type="button">إعادة ضبط التقدم</button>
+</div>
+</div>
 </header>
 """
 
@@ -88,7 +96,8 @@ def page(path, title, desc, body, prefix, home, home_label):
     out = HEAD.format(title=esc(full_title), desc=esc(desc), p=prefix, **asset_versions())
     if home:
         out += TOP.format(home=home, home_label=home_label, p=prefix,
-                          brand_home=prefix + "index.html", site=esc(SITE))
+                          brand_home=prefix + "index.html", site=esc(SITE),
+                          channel=CHANNEL)
     out += body
     out += FOOT.format(p=prefix, **asset_versions())
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -204,6 +213,7 @@ def lesson_block(unit):
     b.append('<div class="stepbar" id="stepbar">'
              '<div class="step-info"><span class="step-count" id="step-count">الخطوة ١ من %s</span>'
              '<span class="step-meter"><i id="step-bar"></i></span></div>'
+             '<button class="save-btn" id="save-btn" type="button" aria-live="polite">حفظ</button>'
              '<button class="btn" id="step-next" type="button">التالي</button></div>' % ar(len(steps)))
     return "".join(b)
 
@@ -322,7 +332,6 @@ def unit_body(unit, idx, units, prefix, vprefix=None, nav_home="index.html", nav
     b.append(lesson_block(unit))
     b.append(quiz_block(unit))
     b.append(written_block(unit))
-    b.append(channel_block())
     nav = ['<nav class="pager">']
     if idx > 0:
         nav.append('<a href="%s.html">السابق: %s</a>' % (units[idx - 1]["id"], esc(units[idx - 1]["title"])))
