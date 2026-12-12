@@ -267,6 +267,9 @@ class Segment:
                                    px - w, self.geo["ptop"]))
                 px -= w + self.geo["gap"]
         self.card_bottom = (self.geo["top"] + self.geo["h"]) if self.geo else 806
+        self.nmap = lambda t: t
+        self.gaps = []
+        self.line_out = list(self.line_times)
         # the cast
         self.cast = []
         items = []
@@ -290,6 +293,10 @@ class Segment:
                                   tilts=tilts(im) if prop else None))
             x += w + gap
         self.cast_end = x - gap
+
+    def prepare(self):
+        self.line_out = [self.nmap(t) for t in self.line_times]
+        return self
 
     def frame(self, t):
         img = self.base.copy()
@@ -325,18 +332,19 @@ class Segment:
         if self.cast:
             d.line([(112, self.card_bottom + 4), (self.col0 - 60, self.card_bottom + 4)], fill=LINE, width=3)
 
+        in_gap = any(g0 <= t <= g1 for g0, g1, _ in self.gaps)
         # lines land with the narration, from the right
         y = self.y0
         if self.seg.get("kicker"):
             d.text((self.right, 196), self.seg["kicker"], font=font(42), fill=GOLD,
                    anchor="ra", direction="rtl", language="ar")
         for i, lyr in enumerate(self.line_layers):
-            a = ease((t - self.line_times[i]) / 0.45)
+            a = ease((t - self.line_out[i]) / 0.45)
             # keyword sweep, under the words, in time with the word being said
             if a >= 0.99 and self.hl:
                 for word in self.hl:
                     if word in self.lines[i]:
-                        sw = ease((t - self.line_times[i] - 0.25) / 0.55)
+                        sw = ease((t - self.line_out[i] - 0.25) / 0.55)
                         if sw > 0:
                             box = self.word_box(self.lines[i], word, y)
                             if box:
@@ -344,7 +352,7 @@ class Segment:
                                 xa = x1 + (x2 - x1) * (1 - sw)
                                 d.rounded_rectangle([xa, y1 + 8, x2, y2 - 8], radius=10,
                                                     fill=(246, 234, 210))
-            if a > 0:
+            if a > 0 and not in_gap:
                 off = int(46 * (1 - a))
                 im = lyr.at(a)
                 img.paste(im, (self.right - im.width + 6 + off, y - 4), im)
@@ -374,6 +382,22 @@ class Segment:
                 if ap > 0:
                     im = lyr.at(ap)
                     img.paste(im, (px - 3, py - 3 + int(12 * (1 - ap))), im)
+
+        # his turn: the clip holds for the gap and the cue pulses quietly
+        for g0, g1, term in self.gaps:
+            if g0 <= t <= g1:
+                cx = (self.col0 + self.col1) // 2
+                cy = 480
+                d.rounded_rectangle([cx - 330, cy - 62, cx + 330, cy + 62], radius=62,
+                                    fill=CARD, outline=GOLD_SOFT, width=2)
+                d.text((cx, cy - 12), "قولها بصوت عالي", font=font(40), fill=INK,
+                       anchor="mm", direction="rtl", language="ar")
+                if term:
+                    d.text((cx, cy + 40), term, font=font(28), fill=GOLD,
+                           anchor="mm", direction="rtl", language="ar")
+                pulse = 0.5 + 0.5 * math.sin(2 * math.pi * (t - g0) / 1.4)
+                r = int(7 + 6 * pulse)
+                d.ellipse([cx - 190 - r, cy - r, cx - 190 + r, cy + r], fill=GOLD)
 
         # a thin gold progress line along the bottom edge
         pw = int((W - 72) * min(1.0, t / max(0.1, self.total)))
@@ -413,12 +437,102 @@ def build_audio(seg, i, tmp):
     return wav
 
 
+
+PROMPT = {
+    "ركز معايا": "/downloads/speech-20261212-050512-290a055a.wav",
+    "صحصح معايا": "/downloads/speech-20261212-050514-27e52764.wav",
+    "ده مهم": "/downloads/speech-20261212-050516-af44678b.wav",
+    "احفظ دي": "/downloads/speech-20261212-050518-c97be017.wav",
+    "قول ورايا": "/downloads/speech-20261212-050519-fa8bea8e.wav",
+    "أحسن": "/downloads/speech-20261212-050521-eb27ac39.wav",
+}
+PAD = 0.28  # silence on both sides of every prompt clip
+
+
+def splice(seg, i, tmp):
+    """narration with the marked beats spliced in, and a map from narration time to clip time"""
+    beats = seg.get("beats") or []
+    total = dur(seg["wav"])
+    if not beats:
+        return seg["wav"], (lambda t: t), []
+    plan = []
+    prev = 0.0
+    for b in beats:
+        at = max(0.0, min(total, b["at"] * total))
+        if at > prev:
+            plan.append(("narr", prev, at, None))
+        clip = b.get("clip") or PROMPT.get(b["say"])
+        if clip:
+            plan.append(("sil", 0, PAD, None))
+            plan.append(("prompt", 0, dur(clip), clip))
+            plan.append(("sil", 0, PAD, None))
+        gaps = []
+        if b.get("gap"):
+            g0 = sum(p[2] - p[1] for p in plan)
+            plan.append(("gap", 0, float(b["gap"]), None))
+            gaps.append((g0, g0 + float(b["gap"]), b.get("term", "")))
+            if b.get("answer") or PROMPT.get("أحسن"):
+                a = b.get("answer") or PROMPT["أحسن"]
+                plan.append(("sil", 0, PAD, None))
+                plan.append(("prompt", 0, dur(a), a))
+                plan.append(("sil", 0, PAD, None))
+        prev = at
+    if prev < total:
+        plan.append(("narr", prev, total, None))
+
+    # ffmpeg: one graph, prompts as extra inputs, everything concatenated in order
+    inputs = ["-i", seg["wav"]]
+    idx = {}
+    for k, (kind, a, b, clip) in enumerate(plan):
+        if kind == "prompt" and clip not in idx:
+            idx[clip] = len(inputs) // 2
+            inputs += ["-i", clip]
+    parts = []
+    for k, (kind, a, b, clip) in enumerate(plan):
+        lbl = "p%d" % k
+        if kind == "narr":
+            parts.append("[0:a]atrim=start=%.3f:end=%.3f,asetpts=N/SR/TB,aresample=48000[%s]" % (a, b, lbl))
+        elif kind == "prompt":
+            parts.append("[%d:a]aresample=48000[%s]" % (idx[clip], lbl))
+        else:
+            parts.append("anullsrc=r=48000:cl=mono,atrim=0:%.3f[%s]" % (b, lbl))
+    labels = "".join("[p%d]" % k for k in range(len(plan)))
+    graph = ";".join(parts) + ";%sconcat=n=%d:v=0:a=1[out]" % (labels, len(plan))
+    out = os.path.join(tmp, "sp%02d.wav" % i)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error"] + inputs +
+                   ["-filter_complex", graph, "-map", "[out]", out], check=True)
+
+    # narration time -> clip time
+    marks = []
+    t_out = 0.0
+    for kind, a, b, clip in plan:
+        marks.append((t_out, kind, a, b))
+        t_out += (b - a)
+    narr_marks = [(m[0], m[2]) for m in marks if m[1] == "narr"]
+
+    def nmap(t):
+        for start_out, start_narr in narr_marks:
+            pass
+        best = 0.0
+        for start_out, start_narr in narr_marks:
+            if t >= start_narr:
+                best = start_out + (t - start_narr)
+        return best
+
+    return out, nmap, gaps
+
+
 def render_segment(seg, footer, i, out_mp4, tmp):
-    wav = build_audio(seg, i, tmp)
+    if seg.get("beats"):
+        wav, nmap, gaps = splice(seg, i, tmp)
+    else:
+        wav, nmap, gaps = build_audio(seg, i, tmp), (lambda t: t), []
     ex_len = dur(seg["example_wav"]) if seg.get("example_wav") else 0.0
     total_audio = dur(wav)
     talk = max(0.5, total_audio - ex_len)
     s = Segment(seg, footer, talk, ex_len)
+    s.nmap = nmap
+    s.gaps = gaps
     n = max(1, int(round(s.total * FPS)))
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
            "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-", "-i", wav,
