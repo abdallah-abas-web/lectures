@@ -163,23 +163,11 @@ def step_html(step, i, terms, counts):
 
 def lesson_block(unit):
     steps = unit.get("steps") or []
-    keep = unit.get("keep") or []
     terms = unit.get("terms") or []
     if not steps:
         return ""
-    b = ['<div class="sep"><span>الدرس</span></div>']
-    if keep:
-        b.append('<aside class="keep" aria-label="للحفظ">')
-        b.append('<div class="keep-head"><p class="keep-label">للحفظ</p>'
-                 '<button class="keep-all" id="keep-all" type="button" aria-expanded="false">'
-                 'أظهر الكل</button></div><ul>')
-        for item in keep:
-            b.append('<li class="keep-item"><span class="keep-text">%s</span>'
-                     '<span class="keep-mask" aria-hidden="true">• • • • •</span>'
-                     '<button class="keep-toggle" type="button" aria-expanded="false">أظهر</button></li>'
-                     % esc(item))
-        b.append("</ul></aside>")
     counts = {}
+    b = ['<div class="sep"><span>الدرس</span></div>']
     b.append('<div class="steps" id="steps" data-total="%d">' % len(steps))
     for i, step in enumerate(steps, 1):
         b.append(step_html(step, i, terms, counts))

@@ -50,44 +50,6 @@
     });
   }
 
-  /* ---------- lesson interactions ---------- */
-  var keepAll = document.getElementById('keep-all');
-  var keepItems = Array.prototype.slice.call(document.querySelectorAll('.keep-item'));
-  if (keepItems.length) {
-    keepItems.forEach(function (li) {
-      li.classList.add('masked');
-      var t = li.querySelector('.keep-toggle');
-      if (t) t.setAttribute('aria-expanded', 'false');
-    });
-    function setItem(li, reveal) {
-      li.classList.toggle('masked', !reveal);
-      var t = li.querySelector('.keep-toggle');
-      if (t) {
-        t.textContent = reveal ? 'أخف' : 'أظهر';
-        t.setAttribute('aria-expanded', reveal ? 'true' : 'false');
-      }
-    }
-    function syncAll() {
-      if (!keepAll) return;
-      var anyMasked = keepItems.some(function (li) { return li.classList.contains('masked'); });
-      keepAll.textContent = anyMasked ? 'أظهر الكل' : 'أخف الكل';
-      keepAll.setAttribute('aria-expanded', anyMasked ? 'false' : 'true');
-    }
-    keepItems.forEach(function (li) {
-      var t = li.querySelector('.keep-toggle');
-      if (t) t.addEventListener('click', function () {
-        setItem(li, li.classList.contains('masked'));
-        syncAll();
-      });
-    });
-    if (keepAll) keepAll.addEventListener('click', function () {
-      var anyMasked = keepItems.some(function (li) { return li.classList.contains('masked'); });
-      keepItems.forEach(function (li) { setItem(li, anyMasked); });
-      syncAll();
-    });
-    syncAll();
-  }
-
   Array.prototype.slice.call(document.querySelectorAll('.rc-toggle')).forEach(function (btn) {
     btn.addEventListener('click', function () {
       var a = btn.parentNode.querySelector('.rc-a');
