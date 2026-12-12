@@ -19,7 +19,7 @@ import json, math, os, subprocess, sys, tempfile
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1920, 1080
-FPS = 25
+FPS = 30
 
 INK = (57, 53, 54)
 MUTED = (120, 112, 108)
@@ -444,7 +444,6 @@ PROMPT = {
     "ده مهم": "/downloads/speech-20261212-050516-af44678b.wav",
     "احفظ دي": "/downloads/speech-20261212-050518-c97be017.wav",
     "قول ورايا": "/downloads/speech-20261212-050519-fa8bea8e.wav",
-    "أحسن": "/downloads/speech-20261212-050521-eb27ac39.wav",
 }
 PAD = 0.28  # silence on both sides of every prompt clip
 
@@ -471,22 +470,30 @@ def splice(seg, i, tmp):
             g0 = sum(p[2] - p[1] for p in plan)
             plan.append(("gap", 0, float(b["gap"]), None))
             gaps.append((g0, g0 + float(b["gap"]), b.get("term", "")))
-            if b.get("answer") or PROMPT.get("أحسن"):
-                a = b.get("answer") or PROMPT["أحسن"]
-                plan.append(("sil", 0, PAD, None))
-                plan.append(("prompt", 0, dur(a), a))
-                plan.append(("sil", 0, PAD, None))
         prev = at
     if prev < total:
         plan.append(("narr", prev, total, None))
 
     # ffmpeg: one graph, prompts as extra inputs, everything concatenated in order
+    # every source clip to the same loudness first, so narration and prompts sit level
+    def normalise(src):
+        out = os.path.join(tmp, "n_" + os.path.basename(src))
+        if not os.path.exists(out):
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", src,
+                            "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000",
+                            "-ac", "1", out], check=True)
+        return out
+
+    seg["wav"] = normalise(seg["wav"])
+    for b in beats:
+        if b.get("clip") or PROMPT.get(b["say"]):
+            pass
     inputs = ["-i", seg["wav"]]
     idx = {}
     for k, (kind, a, b, clip) in enumerate(plan):
         if kind == "prompt" and clip not in idx:
             idx[clip] = len(inputs) // 2
-            inputs += ["-i", clip]
+            inputs += ["-i", normalise(clip)]
     parts = []
     for k, (kind, a, b, clip) in enumerate(plan):
         lbl = "p%d" % k
@@ -496,8 +503,16 @@ def splice(seg, i, tmp):
             parts.append("[%d:a]aresample=48000[%s]" % (idx[clip], lbl))
         else:
             parts.append("anullsrc=r=48000:cl=mono,atrim=0:%.3f[%s]" % (b, lbl))
-    labels = "".join("[p%d]" % k for k in range(len(plan)))
-    graph = ";".join(parts) + ";%sconcat=n=%d:v=0:a=1[out]" % (labels, len(plan))
+    if len(plan) == 1:
+        graph = ";".join(parts).replace("[p0]", "[out]")
+    else:
+        chain = []
+        prev = "p0"
+        for k in range(1, len(plan)):
+            outl = "x%d" % k if k < len(plan) - 1 else "out"
+            chain.append("[%s][p%d]acrossfade=d=0.05:c1=tri:c2=tri[%s]" % (prev, k, outl))
+            prev = outl
+        graph = ";".join(parts) + ";" + ";".join(chain)
     out = os.path.join(tmp, "sp%02d.wav" % i)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error"] + inputs +
                    ["-filter_complex", graph, "-map", "[out]", out], check=True)
