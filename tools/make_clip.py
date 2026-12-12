@@ -46,7 +46,7 @@ def wrap(draw, text, fnt, max_w):
     return lines
 
 
-def slide(seg, out_png, footer):
+def slide(seg, out_png, footer, upto=None, show_example=False):
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
     # frame line
@@ -61,12 +61,27 @@ def slide(seg, out_png, footer):
         f_k = font(38)
         d.text((W - 90, y), seg["kicker"], font=f_k, fill=GOLD_SOFT, anchor="ra", direction="rtl", language="ar")
         y += 90
-    # lines
+    # lines, built in one at a time
     f_big = font(74)
-    for raw in seg.get("lines") or []:
+    lines = seg.get("lines") or []
+    if upto is not None:
+        lines = lines[:upto]
+    for raw in lines:
         for line in wrap(d, raw, f_big, W - 260):
             d.text((W - 90, y), line, font=f_big, fill=INK, anchor="ra", direction="rtl", language="ar")
             y += 104
+    # the concrete example, as its own strip
+    if show_example and seg.get("example"):
+        ex = seg["example"]
+        f_lab = font(28)
+        f_ex = font(42)
+        box_top = H - 250
+        d.rounded_rectangle([W - 1500, box_top, W - 90, box_top + 120], radius=18,
+                            fill=CARD, outline=(74, 62, 48), width=2)
+        d.text((W - 120, box_top + 18), ex.get("label", "مثال"), font=f_lab, fill=GOLD_SOFT,
+               anchor="ra", direction="rtl", language="ar")
+        d.text((W - 120, box_top + 58), "   •   ".join(ex.get("items") or []), font=f_ex,
+               fill=INK, anchor="ra", direction="rtl", language="ar")
     # footer
     f_foot = font(26)
     d.text((90, H - 96), footer, font=f_foot, fill=MUTED, anchor="la", direction="rtl", language="ar")
@@ -85,17 +100,33 @@ def main():
     tmp = tempfile.mkdtemp(prefix="clip-")
     parts = []
     for i, seg in enumerate(script["segments"], 1):
-        png = os.path.join(tmp, "s%02d.png" % i)
-        slide(seg, png, script.get("footer", script.get("title", "")))
         wav = seg["wav"]
-        length = dur(wav) + 0.45
-        part = os.path.join(tmp, "p%02d.mp4" % i)
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", png,
-                        "-i", wav, "-t", "%.2f" % length,
-                        "-af", "apad=pad_dur=0.45,aresample=48000",
+        audio = dur(wav)
+        lines = seg.get("lines") or []
+        states = max(1, len(lines))
+        # each bullet gets its own slice of the narration, so the page fills as he speaks
+        slice_len = audio / states
+        frames = []
+        for k in range(1, states + 1):
+            png = os.path.join(tmp, "s%02d_%02d.png" % (i, k))
+            slide(seg, png, script.get("footer", script.get("title", "")),
+                  upto=k, show_example=(k == states))
+            frames.append(png)
+        sil = os.path.join(tmp, "v%02d.mp4" % i)
+        listing = os.path.join(tmp, "l%02d.txt" % i)
+        with open(listing, "w") as fh:
+            for png in frames:
+                fh.write("file '%s'\nduration %.3f\n" % (png, slice_len))
+            fh.write("file '%s'\n" % frames[-1])
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
+                        "-i", listing, "-vf", "fps=25,format=yuv420p",
                         "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage",
-                        "-pix_fmt", "yuv420p", "-r", "25",
-                        "-c:a", "aac", "-b:a", "160k", "-shortest", part], check=True)
+                        "-r", "25", sil], check=True)
+        part = os.path.join(tmp, "p%02d.mp4" % i)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", sil, "-i", wav,
+                        "-af", "apad=pad_dur=0.45,aresample=48000",
+                        "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", part],
+                       check=True)
         parts.append(part)
     listing = os.path.join(tmp, "list.txt")
     with open(listing, "w") as fh:
