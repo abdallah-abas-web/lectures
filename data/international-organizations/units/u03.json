@@ -260,7 +260,9 @@
   ]
  },
  "video": {
-  "file": "video/units/u03.mp4",
-  "poster": "video/posters/org-u03.jpg"
+  "file": "video/units/org-u03.mp4",
+  "poster": "video/posters/org-u03.jpg",
+  "missing": true,
+  "note": "الشريحة الأصلية لهذا الدرس غير موجودة في الريبو، والملف الذي كانت الصفحة تحمّله صار شريحة النقود بعد إعادة رندرها. الدرس يتعاد بناؤه من ملزمة المنظمات."
  }
 }

@@ -160,7 +160,9 @@ def video_block(unit, prefix, vprefix=None):
     poster = vprefix + "video/posters/%s.jpg" % unit["id"]
     if not os.path.exists(os.path.join(ROOT, src)):
         return ('<section class="player"><div class="frame16 soon-frame">'
-                '<p>شرح هذا الدرس قيد التسجيل</p></div></section>')
+                '<p>الفيديو قيد الإعداد</p>'
+                '<p class="soon-note">الشرح المسموع لهذا الدرس لم يسجل بعد، والمراجعة المكتوبة جاهزة تحت.</p>'
+                '</div></section>')
     poster_attr = ""
     if v.get("poster"):
         poster_attr = ' poster="%s%s"' % (vprefix, v["poster"])
