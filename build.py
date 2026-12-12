@@ -168,6 +168,7 @@ def video_block(unit, prefix, vprefix=None):
         poster_attr = ' poster="%s%s"' % (vprefix, v["poster"])
     elif os.path.exists(os.path.join(ROOT, "video", "posters", unit["id"] + ".jpg")) and not v.get("org_poster_skip"):
         poster_attr = ' poster="%s"' % poster
+    ver = "?v=%d" % int(os.path.getmtime(os.path.join(ROOT, src)))
     return (
         '<section class="player">'
         '<div class="frame16">'
@@ -177,7 +178,7 @@ def video_block(unit, prefix, vprefix=None):
         '<button class="btn ghost" id="replay" type="button">أعد المشاهدة</button>'
         '<span class="watched" id="watched">لم تشاهد بعد</span>'
         "</div></section>"
-        % (vprefix, src, start, end, poster_attr)
+        % (vprefix, src + ver, start, end, poster_attr)
     )
 
 

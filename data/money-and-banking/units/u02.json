@@ -5,7 +5,8 @@
  "lead": "كيف صار الإنتاج للمبادلة بعد أن كان للاستهلاك.",
  "video": {
   "file": "video/units/money-u02.mp4",
-  "poster": "video/posters/money-u02.jpg"
+  "poster": "video/posters/money-u02.jpg",
+  "note": "أعيد رندره من غير أي تعليق صوتي على الشرائح."
  },
  "questions": [
   {
