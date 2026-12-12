@@ -89,33 +89,31 @@ def main():
     d.rectangle([22, 22, W - 22, H - 22], outline=GOLD, width=2)
     d.rectangle([34, 34, W - 34, H - 34], outline=(92, 78, 52), width=1)
 
-    f_acad = font(27, 600)
-    rtl(d, (W / 2, 92), a.academy, f_acad, GOLD_SOFT)
+    f_acad = font(28, 600)
+    rtl(d, (W / 2, 96), a.academy, f_acad, GOLD_SOFT)
+    d.line([(W / 2 - 58, 128), (W / 2 + 58, 128)], fill=GOLD, width=2)
 
-    y = 128
-    if a.logo and os.path.exists(a.logo):
-        em = emblem(a.logo, 300)
-        img.paste(em, (int(W / 2 - em.width / 2), y), em)
-        y += em.height + 26
-    else:
-        y += 40
-
-    f_title = font(96, 800)
-    lines = wrap(d, a.title, f_title, W - 140)
+    f_title = font(100, 800)
+    lines = wrap(d, a.title, f_title, W - 150)
     if len(lines) > 2:
-        f_title = font(78, 800)
-        lines = wrap(d, a.title, f_title, W - 150)
+        f_title = font(80, 800)
+        lines = wrap(d, a.title, f_title, W - 160)
     line_h = int(f_title.size * 1.34)
+    block = line_h * len(lines)
+    top = 300 - block / 2
     for i, ln in enumerate(lines):
-        rtl(d, (W / 2, y + line_h * i + line_h / 2), ln, f_title, CREAM)
-    y += line_h * len(lines) + 18
+        rtl(d, (W / 2, top + line_h * i + line_h / 2), ln, f_title, CREAM)
 
-    d.line([(W / 2 - 78, y), (W / 2 + 78, y)], fill=GOLD, width=3)
-    y += 30
-    d.rectangle([W / 2 - 5, y, W / 2 + 5, y + 10], fill=GOLD)
+    y = top + block + 26
+    d.line([(W / 2 - 70, y), (W / 2 + 70, y)], fill=GOLD, width=3)
+    d.rectangle([W / 2 - 4, y + 24, W / 2 + 4, y + 32], fill=GOLD)
 
+    # emblem small, bottom right; the year balances it on the other side
+    if a.logo and os.path.exists(a.logo):
+        em = emblem(a.logo, 132)
+        img.paste(em, (W - 56 - em.width, H - 96 - em.height), em)
     f_year = font(30, 600)
-    rtl(d, (W / 2, H - 108), a.year, f_year, GOLD_SOFT)
+    rtl(d, (72, H - 108), a.year, f_year, GOLD_SOFT, anchor="lm")
 
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     img.save(a.out, optimize=True)
