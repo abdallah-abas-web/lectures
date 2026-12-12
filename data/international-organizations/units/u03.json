@@ -7,9 +7,7 @@
  "lesson_no": 3,
  "video": {
   "file": "video/units/org-u03.mp4",
-  "poster": "video/posters/org-u03.jpg",
-  "missing": true,
-  "note": "الشرح المسموع لهذا الدرس لم يسجل بعد. الصفحة والمراجعة والتمرين مبنية على نص الملزمة."
+  "poster": "video/posters/org-u03.jpg"
  },
  "booklet": {
   "label": "س٣",
