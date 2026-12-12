@@ -127,10 +127,11 @@ body {
 .menu-item.reset.armed { background: var(--no-bg); font-weight: 700; }
 
 /* compact revision lesson */
-.soon-frame {
-  display: grid; place-items: center; background: var(--card);
-  border: 1px dashed var(--line); border-radius: 14px;
+.frame16.soon-frame {
+  display: grid; place-items: center; background: var(--gold-bg);
+  border: 1px dashed var(--gold); border-radius: 14px;
 }
+.frame16.soon-frame p { color: var(--gold-ink); }
 .soon-frame p { margin: 0; color: var(--muted); font-size: 15px; }
 .review { margin: 26px 0 0; }
 .rev-head {

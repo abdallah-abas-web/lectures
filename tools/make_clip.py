@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Render a lesson clip: one slide per segment, timed to that segment's narration.
+
+    python3 tools/make_clip.py script.json out.mp4
+
+script.json:
+  {"title": "...", "segments": [{"wav": "seg1.wav", "kicker": "...", "lines": ["...", "..."]}]}
+
+Each segment's slide lasts its wav duration plus a short tail, so the picture
+follows the voice instead of a fixed clock.
+"""
+import json, os, subprocess, sys, tempfile
+from PIL import Image, ImageDraw, ImageFont
+
+W, H = 1920, 1080
+INK = (247, 243, 236)
+MUTED = (176, 166, 152)
+GOLD = (189, 157, 96)
+GOLD_SOFT = (225, 176, 118)
+BG = (26, 23, 21)
+CARD = (36, 31, 27)
+FONT = os.path.join(os.path.dirname(__file__), "fonts", "Cairo.ttf")
+
+
+def ar(text):
+    # PIL shapes Arabic itself through raqm; reshaping here would double it.
+    return text
+
+
+def font(size, weight="Regular"):
+    # Cairo ships as a single variable file; PIL picks the default instance.
+    return ImageFont.truetype(FONT, size)
+
+
+def wrap(draw, text, fnt, max_w):
+    words, lines, cur = text.split(), [], ""
+    for w in words:
+        trial = (cur + " " + w).strip()
+        if draw.textlength(ar(trial), font=fnt, direction="rtl", language="ar") <= max_w or not cur:
+            cur = trial
+        else:
+            lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def slide(seg, out_png, footer):
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+    # frame line
+    d.rounded_rectangle([40, 40, W - 40, H - 40], radius=26, outline=(58, 50, 42), width=2)
+    # academy name
+    f_small = font(30)
+    d.text((W - 90, 84), "أكاديمية رؤية القانون", font=f_small, fill=GOLD, anchor="ra", direction="rtl", language="ar")
+    d.line([(W - 90 - 220, 140), (W - 90, 140)], fill=(96, 80, 55), width=2)
+    # kicker
+    y = 250
+    if seg.get("kicker"):
+        f_k = font(38)
+        d.text((W - 90, y), seg["kicker"], font=f_k, fill=GOLD_SOFT, anchor="ra", direction="rtl", language="ar")
+        y += 90
+    # lines
+    f_big = font(74)
+    for raw in seg.get("lines") or []:
+        for line in wrap(d, raw, f_big, W - 260):
+            d.text((W - 90, y), line, font=f_big, fill=INK, anchor="ra", direction="rtl", language="ar")
+            y += 104
+    # footer
+    f_foot = font(26)
+    d.text((90, H - 96), footer, font=f_foot, fill=MUTED, anchor="la", direction="rtl", language="ar")
+    img.save(out_png)
+
+
+def dur(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                          "-of", "default=nw=1:nk=1", path], capture_output=True, text=True)
+    return float(out.stdout.strip() or 0)
+
+
+def main():
+    script = json.load(open(sys.argv[1], encoding="utf-8"))
+    out = sys.argv[2]
+    tmp = tempfile.mkdtemp(prefix="clip-")
+    parts = []
+    for i, seg in enumerate(script["segments"], 1):
+        png = os.path.join(tmp, "s%02d.png" % i)
+        slide(seg, png, script.get("footer", script.get("title", "")))
+        wav = seg["wav"]
+        length = dur(wav) + 0.45
+        part = os.path.join(tmp, "p%02d.mp4" % i)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", png,
+                        "-i", wav, "-t", "%.2f" % length,
+                        "-af", "apad=pad_dur=0.45,aresample=48000",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "25",
+                        "-c:a", "aac", "-b:a", "160k", "-shortest", part], check=True)
+        parts.append(part)
+    listing = os.path.join(tmp, "list.txt")
+    with open(listing, "w") as fh:
+        for p in parts:
+            fh.write("file '%s'\n" % p)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
+                    "-i", listing, "-c", "copy", out], check=True)
+    print("wrote", out, "%.1fs" % dur(out))
+
+
+if __name__ == "__main__":
+    main()
