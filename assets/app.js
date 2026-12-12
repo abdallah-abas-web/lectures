@@ -4,11 +4,52 @@
   var PER_Q = 10, BONUS = 20;
 
   function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
+
+  /* counts written as words: a circle for five reads as a zero at small sizes */
+  var ONES_M = ['', 'واحد', 'اثنان', 'ثلاثة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'ثمانية', 'تسعة'];
+  var ONES_F = ['', 'واحدة', 'اثنتان', 'ثلاث', 'أربع', 'خمس', 'ست', 'سبع', 'ثمان', 'تسع'];
+  var TEEN_M = ['عشرة', 'أحد عشر', 'اثنا عشر', 'ثلاثة عشر', 'أربعة عشر', 'خمسة عشر', 'ستة عشر', 'سبعة عشر', 'ثمانية عشر', 'تسعة عشر'];
+  var TEEN_F = ['عشر', 'إحدى عشرة', 'اثنتا عشرة', 'ثلاث عشرة', 'أربع عشرة', 'خمس عشرة', 'ست عشرة', 'سبع عشرة', 'ثماني عشرة', 'تسع عشرة'];
+  var TENS = { 2: ['عشرون', 'عشرين'], 3: ['ثلاثون', 'ثلاثين'], 4: ['أربعون', 'أربعين'], 5: ['خمسون', 'خمسين'], 6: ['ستون', 'ستين'], 7: ['سبعون', 'سبعين'], 8: ['ثمانون', 'ثمانين'], 9: ['تسعون', 'تسعين'] };
+  var HUND = { 1: 'مئة', 2: 'مئتان', 3: 'ثلاثمئة', 4: 'أربعمئة', 5: 'خمسمئة', 6: 'ستمئة', 7: 'سبعمئة', 8: 'ثمانمئة', 9: 'تسعمئة' };
+  var ORD_M = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر'];
+  var ORD_F = ['', 'الأولى', 'الثانية', 'الثالثة', 'الرابعة', 'الخامسة', 'السادسة', 'السابعة', 'الثامنة', 'التاسعة', 'العاشرة', 'الحادية عشرة', 'الثانية عشرة'];
+
+  function w(n, feminine, genitive) {
+    n = Math.round(Number(n) || 0);
+    if (n < 0 || n > 9999) return ar(n);
+    if (n === 0) return 'صفر';
+    if (n >= 1000) {
+      var q = Math.floor(n / 1000), r = n % 1000;
+      var head = q === 1 ? 'ألف' : q === 2 ? 'ألفان' : q <= 10 ? (feminine ? ONES_F : ONES_M)[q] + ' آلاف' : w(q) + ' ألف';
+      return r ? head + ' و' + w(r, feminine, genitive) : head;
+    }
+    if (n >= 100) {
+      var h = Math.floor(n / 100), rr = n % 100;
+      var hh = HUND[h];
+      if (h === 2 && genitive) hh = 'مئتين';
+      return rr ? hh + ' و' + w(rr, feminine, genitive) : hh;
+    }
+    if (n >= 20) {
+      var t = Math.floor(n / 10), u = n % 10;
+      var tw = TENS[t][genitive ? 1 : 0];
+      return u ? w(u, feminine, genitive) + ' و' + tw : tw;
+    }
+    if (n >= 11) return (feminine ? TEEN_F : TEEN_M)[n - 10];
+    if (n === 10) return feminine ? 'عشر' : 'عشرة';
+    return (feminine ? ONES_F : ONES_M)[n];
+  }
+
+  function ordw(n, feminine) {
+    n = Math.round(Number(n) || 0);
+    if (n >= 1 && n < ORD_M.length) return (feminine ? ORD_F : ORD_M)[n];
+    return w(n, feminine);
+  }
   function pts(n) {
     if (n === 1) return 'نقطة واحدة';
     if (n === 2) return 'نقطتان';
-    if (n >= 3 && n <= 10) return ar(n) + ' نقاط';
-    return ar(n) + ' نقطة';
+    if (n >= 3 && n <= 10) return w(n, true) + ' نقاط';
+    return w(n) + ' نقطة';
   }
   var STATE = null;
   function load() {
@@ -268,7 +309,7 @@
       allSteps.forEach(function (el, i) {
         el.classList.toggle('open', i < shown);
       });
-      if (countEl) countEl.textContent = 'الخطوة ' + ar(shown) + ' من ' + ar(totalSteps);
+      if (countEl) countEl.textContent = 'الخطوة ' + ordw(shown, true) + ' من ' + w(totalSteps, false, true);
       if (barEl) barEl.style.width = Math.round(100 * shown / totalSteps) + '%';
       document.dispatchEvent(new CustomEvent('lesson-progress', { detail: { shown: shown, total: totalSteps } }));
       var atEnd = shown >= totalSteps;
@@ -359,7 +400,7 @@
         li.className = 'drill-item' + (unit.drill.done[i] ? ' done' : '') + (open ? ' open' : '');
         var n = document.createElement('span');
         n.className = 'd-num';
-        n.textContent = ar(i + 1);
+        n.textContent = ordw(i + 1);
         var body = document.createElement('span');
         body.className = 'd-body';
         if (unit.drill.done[i]) {
@@ -380,7 +421,7 @@
       var s = sents[i];
       if (!s) return;
       var ws = s.split(/\s+/);
-      nowEl.textContent = 'الجملة ' + ar(i + 1) + ' من ' + ar(sents.length);
+      nowEl.textContent = 'الجملة ' + ordw(i + 1, true) + ' من ' + w(sents.length, true, true);
       slotsEl.innerHTML = '';
       ws.forEach(function (w, k) {
         var sp = document.createElement('span');
@@ -431,7 +472,7 @@
       var sum = document.createElement('p');
       sum.className = 'drill-sum';
       var pc = res.total ? Math.round(res.right * 100 / res.total) : 0;
-      sum.textContent = 'أصبت ' + ar(res.right) + ' من ' + ar(res.total) + ' كلمة، والنسبة ' + ar(pc) + ' بالمئة.';
+      sum.textContent = 'أصبت ' + w(res.right, true) + ' كلمات من ' + w(res.total, true, true) + '، والنسبة ' + w(pc, true) + ' بالمئة.';
       resultEl.appendChild(your);
       resultEl.appendChild(good);
       resultEl.appendChild(sum);
@@ -480,7 +521,7 @@
         var hit = 0;
         all.forEach(function (w, i) { if (mine[i] === w) hit++; });
         var pct = all.length ? Math.round(100 * hit / all.length) : 0;
-        scoreEl.textContent = 'طابقت ' + ar(pct) + ' في المئة من كلمات الجواب.';
+        scoreEl.textContent = 'طابقت ' + w(pct, true) + ' في المئة من كلمات الجواب.';
         scoreEl.hidden = false;
         SND.play(pct >= 70 ? 'right' : 'wrong');
       });
@@ -527,14 +568,14 @@
 
     function paint() {
       var t = unitPoints(us, total);
-      scoreEl.textContent = t.answered ? ar(t.correct) + ' من ' + ar(total) : 'لم تجب بعد';
+      scoreEl.textContent = t.answered ? w(t.correct) + ' من ' + w(total, false, true) : 'لم تجب بعد';
       if (barEl) barEl.style.width = Math.round(100 * t.answered / total) + '%';
       if (unitPtsEl) unitPtsEl.textContent = pts(t.points);
       if (t.answered >= total && resultEl) {
         var msg = t.correct === total ? 'إجابة كاملة، أتقنت هذا الدرس.' :
           (t.correct * 4 >= total * 3 ? 'مستوى جيد، راجع ما أخطأت فيه.' :
             (t.correct * 2 >= total ? 'تحتاج مراجعة هذا الدرس.' : 'أعد قراءة الدرس ثم أعد المحاولة.'));
-        resultText.textContent = 'أجبت ' + ar(t.correct) + ' من ' + ar(total) + '، وحصلت على ' + pts(t.points) + '. ' + msg;
+        resultText.textContent = 'أجبت ' + w(t.correct) + ' من ' + w(total, false, true) + '، وحصلت على ' + pts(t.points) + '. ' + msg;
         resultEl.hidden = false;
       }
       us.best = Math.max(us.best || 0, t.correct);
@@ -547,7 +588,7 @@
       us.qi = current;
       save(state);
       qs.forEach(function (q, k) { q.classList.toggle('current', k === current); });
-      if (posEl) posEl.textContent = 'السؤال ' + ar(current + 1) + ' من ' + ar(total);
+      if (posEl) posEl.textContent = 'السؤال ' + ordw(current + 1) + ' من ' + w(total, false, true);
       var cur = qs[current];
       if (nextQ) {
         var answered = cur && cur.classList.contains('done');
@@ -732,14 +773,14 @@
     var label = document.getElementById('course-label');
     if (label) {
       label.textContent = done
-        ? 'الدروس المكتملة ' + ar(done) + ' من ' + ar(lessonIds.length)
+        ? 'الدروس المكتملة ' + w(done) + ' من ' + w(lessonIds.length, false, true)
         : 'لم تبدأ أي درس بعد';
     }
     var pEl = document.getElementById('course-points');
     var maxPoints = parseInt(course.getAttribute('data-max-points'), 10) || 0;
     if (pEl) {
       pEl.textContent = points
-        ? ar(points) + ' من ' + ar(maxPoints) + ' نقطة'
+        ? w(points) + ' من ' + w(maxPoints, false, true) + ' نقطة'
         : 'لم تحصل على نقاط بعد';
     }
     var cont = document.getElementById('continue');

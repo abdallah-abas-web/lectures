@@ -31,6 +31,68 @@ def esc(t):
     return html.escape(str(t), quote=True)
 
 
+ONES_M = ["", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"]
+ONES_F = ["", "واحدة", "اثنتان", "ثلاث", "أربع", "خمس", "ست", "سبع", "ثمان", "تسع"]
+TEEN_M = ["عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر",
+          "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر"]
+TEEN_F = ["عشر", "إحدى عشرة", "اثنتا عشرة", "ثلاث عشرة", "أربع عشرة", "خمس عشرة",
+          "ست عشرة", "سبع عشرة", "ثماني عشرة", "تسع عشرة"]
+TENS = {2: ("عشرون", "عشرين"), 3: ("ثلاثون", "ثلاثين"), 4: ("أربعون", "أربعين"),
+        5: ("خمسون", "خمسين"), 6: ("ستون", "ستين"), 7: ("سبعون", "سبعين"),
+        8: ("ثمانون", "ثمانين"), 9: ("تسعون", "تسعين")}
+HUND = {1: "مئة", 2: "مئتان", 3: "ثلاثمئة", 4: "أربعمئة", 5: "خمسمئة",
+        6: "ستمئة", 7: "سبعمئة", 8: "ثمانمئة", 9: "تسعمئة"}
+ORD_M = ["", "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع",
+         "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر"]
+ORD_F = ["", "الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة",
+         "السابعة", "الثامنة", "التاسعة", "العاشرة", "الحادية عشرة", "الثانية عشرة"]
+
+
+def w(n, feminine=False, genitive=False):
+    """A count written in words, so no digit is ever read as a dot."""
+    n = int(n)
+    if n < 0:
+        return ar(n)
+    if n == 0:
+        return "صفر"
+    if n > 9999:
+        return ar(n)
+    if n < 10000 and n >= 1000:
+        q, r = divmod(n, 1000)
+        if q == 1:
+            head = "ألف"
+        elif q == 2:
+            head = "ألفان"
+        elif q <= 10:
+            head = (ONES_F if feminine else ONES_M)[q] + " آلاف"
+        else:
+            head = w(q) + " ألف"
+        return head if not r else head + " و" + w(r, feminine, genitive)
+    if n >= 100:
+        q, r = divmod(n, 100)
+        head = HUND[q]
+        if q == 2 and genitive:
+            head = "مئتين"
+        return head if not r else head + " و" + w(r, feminine, genitive)
+    if n >= 20:
+        q, r = divmod(n, 10)
+        head = TENS[q][1 if genitive else 0]
+        return head if not r else w(r, feminine, genitive) + " و" + head
+    if n >= 11:
+        return (TEEN_F if feminine else TEEN_M)[n - 10]
+    if n == 10:
+        return "عشر" if feminine else "عشرة"
+    return (ONES_F if feminine else ONES_M)[n]
+
+
+def ordw(n, feminine=False):
+    """An ordinal written in words: الأول، الثانية، الحادية عشرة."""
+    n = int(n)
+    if 1 <= n < len(ORD_M):
+        return (ORD_F if feminine else ORD_M)[n]
+    return w(n, feminine)
+
+
 NUM_M = {3: "ثلاثة", 4: "أربعة", 5: "خمسة", 6: "ستة", 7: "سبعة", 8: "ثمانية",
          9: "تسعة", 10: "عشرة", 20: "عشرون"}
 NUM_F = {3: "ثلاث", 4: "أربع", 5: "خمس", 6: "ست", 7: "سبع", 8: "ثمان", 9: "تسع",
@@ -38,8 +100,8 @@ NUM_F = {3: "ثلاث", 4: "أربع", 5: "خمس", 6: "ست", 7: "سبع", 8: "
 
 
 def num(n, feminine=False):
-    """Small counts read as words: a trailing Arabic-Indic zero is easy to misread."""
-    return (NUM_F if feminine else NUM_M).get(n) or ar(n)
+    """Counts read as words: a trailing Arabic-Indic zero is easy to misread."""
+    return w(n, feminine)
 
 
 def plural_points(n):
@@ -49,9 +111,7 @@ def plural_points(n):
         return "نقطتان"
     if 3 <= n <= 10:
         return num(n, True) + " نقاط"
-    if n == 20:
-        return "عشرون نقطة"
-    return ar(n) + " نقطة"
+    return num(n) + " نقطة"
 
 
 def plural_q(n):
@@ -61,7 +121,7 @@ def plural_q(n):
         return "سؤالان"
     if 3 <= n <= 10:
         return num(n) + " أسئلة"
-    return ar(n) + " سؤالا"
+    return num(n) + " سؤالا"
 
 
 HEAD = """<!doctype html>
@@ -303,14 +363,14 @@ def lesson_block(unit):
         b.append(step_html(step, i, terms, counts))
     b.append("</div>")
     b.append('<div class="stepbar" id="stepbar">'
-             '<div class="step-info"><span class="step-count" id="step-count">الخطوة ١ من %s</span>'
+             '<div class="step-info"><span class="step-count" id="step-count">الخطوة الأولى من %s</span>'
              '<span class="step-meter"><i id="step-bar"></i></span></div>'
              '<div class="step-actions">'
              '<button class="save-btn" id="save-btn" type="button" aria-live="polite">حفظ</button>'
              '<div class="step-nav">'
              '<button class="btn btn-quiet" id="step-prev" type="button" disabled>السابق</button>'
              '<button class="btn btn-go" id="step-next" type="button">التالي</button>'
-             '</div></div></div>' % ar(len(steps)))
+             '</div></div></div>' % w(len(steps), genitive=True))
     return "".join(b)
 
 
@@ -333,14 +393,14 @@ def quiz_block(unit):
     b.append('<div class="quizhead"><h2>الاختبار</h2>')
     b.append('<p class="score" id="score" aria-live="polite">لم تجب بعد</p></div>')
     b.append('<div class="meter"><i id="qbar"></i></div>')
-    b.append('<p class="hint">%s لكل إجابة صحيحة، و%s عند إكمال أسئلة الدرس. مجموعك في الدرس: <span id="unit-points">٠ نقطة</span>.</p>'
+    b.append('<p class="hint">%s لكل إجابة صحيحة، و%s عند إكمال أسئلة الدرس. مجموعك في الدرس: <span id="unit-points">صفر نقطة</span>.</p>'
              % (plural_points(PER_Q), plural_points(BONUS)))
-    b.append('<p class="q-pos" id="q-pos">السؤال ١ من %s</p>' % ar(len(qs)))
+    b.append('<p class="q-pos" id="q-pos">السؤال الأول من %s</p>' % w(len(qs), genitive=True))
     for qi, q in enumerate(qs, 1):
         kind = q.get("type") or "mc"
         opts = q["options"] if kind != "tf" else ["صحيح", "خطأ"]
         b.append('<article class="q" data-correct="%d" data-type="%s">' % (q["correct"], kind))
-        b.append("<p>%s %s</p>" % (ar(qi) + ".", esc(q["q"])))
+        b.append("<p>%s %s</p>" % (ordw(qi) + ".", esc(q["q"])))
         b.append('<div class="opts">')
         for oi, o in enumerate(opts):
             b.append('<button class="opt" type="button" data-i="%d">%s</button>' % (oi, esc(o)))
@@ -520,7 +580,7 @@ def plural_lect(n):
         return "محاضرتان"
     if 3 <= n <= 10:
         return "%s محاضرات" % num(n, True)
-    return "%s محاضرة" % ar(n)
+    return "%s محاضرة" % w(n, feminine=True, genitive=True)
 
 
 def plural_lesson(n):
@@ -530,7 +590,7 @@ def plural_lesson(n):
         return "درسان"
     if 3 <= n <= 10:
         return "%s دروس" % num(n)
-    return "%s درسا" % ar(n)
+    return "%s درسا" % w(n, genitive=True)
 
 
 def progress_card(units, lesson_ids=None):
@@ -568,7 +628,7 @@ def lecture_section(course, lec, by_id, href=None, href_prefix=""):
         b.append('<h2>%s</h2>' % title)
     if lec.get("subtitle"):
         b.append('<p class="lecture-sub">%s</p>' % esc(lec["subtitle"]))
-    rows = "".join(row_html(by_id[uid], ar(i + 1), href_prefix) for i, uid in enumerate(lec["units"]) if uid in by_id)
+    rows = "".join(row_html(by_id[uid], ordw(i + 1), href_prefix) for i, uid in enumerate(lec["units"]) if uid in by_id)
     b.append('<ul class="units">%s</ul>' % rows)
     b.append("</section>")
     return "".join(b)
@@ -592,7 +652,7 @@ def year_body(year, loaded):
     if not loaded:
         b.append('<p class="lead">لا توجد مواد بعد.</p>')
         return "".join(b)
-    b.append('<p class="lead">%s</p>' % ("مادة واحدة" if len(loaded) == 1 else "%s مواد" % ar(len(loaded))))
+    b.append('<p class="lead">%s</p>' % ("مادة واحدة" if len(loaded) == 1 else "%s مواد" % w(len(loaded), genitive=True)))
     b.append('<ul class="books">')
     for (c, course, units) in loaded:
         n_lec = len(course.get("lectures") or [])
@@ -635,7 +695,7 @@ def lecture_body(course, lec, by_id, prev_lec, next_lec):
     if lec.get("subtitle"):
         b.append('<p class="lead">%s</p>' % esc(lec["subtitle"]))
     b.append(progress_card(us))
-    b.append('<ul class="units">%s</ul>' % "".join(row_html(u, ar(i + 1)) for i, u in enumerate(us)))
+    b.append('<ul class="units">%s</ul>' % "".join(row_html(u, ordw(i + 1)) for i, u in enumerate(us)))
     prev = (("%s.html" % prev_lec["id"], "السابق", prev_lec["title"])
             if prev_lec else ("../index.html", "رجوع", course["title"]))
     nxt = (("%s.html" % next_lec["id"], "التالي", next_lec["title"])
