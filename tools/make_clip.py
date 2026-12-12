@@ -173,6 +173,64 @@ def draw_pill(text, w, h, tsz=46):
     return img
 
 
+def draw_chain(d, items, col0, col1, top, t, t0, box_h=104):
+    """boxes that pop in sequence, arrows that draw themselves between them"""
+    gap = 44
+    n = len(items)
+    room = col1 - col0
+    tsz = 40
+    for cand in (40, 36, 32, 28):
+        fnt = font(cand)
+        widths = [round(d.textlength(i, font=fnt, direction="rtl", language="ar")) + 48 for i in items]
+        if sum(widths) + gap * (n - 1) <= room:
+            tsz = cand
+            break
+    fnt = font(tsz)
+    widths = [round(d.textlength(i, font=fnt, direction="rtl", language="ar")) + 48 for i in items]
+    total = sum(widths) + gap * (n - 1)
+    x = (col0 + col1) // 2 + total // 2
+    for k, (it, w) in enumerate(zip(items, widths)):
+        appear = t0 + k * 0.45
+        a = ease((t - appear) / 0.4)
+        if a > 0:
+            lift = int(16 * (1 - a))
+            box = [x - w, top + lift, x, top + box_h + lift]
+            d.rounded_rectangle(box, radius=18, fill=CARD, outline=GOLD_SOFT, width=2)
+            d.text(((box[0] + box[2]) // 2, (box[1] + box[3]) // 2), it, font=fnt, fill=INK,
+                   anchor="mm", direction="rtl", language="ar")
+            if k:
+                # the arrow sits in the gap to this box's right, and draws toward the flow
+                aw = ease((t - appear + 0.25) / 0.35)
+                if aw > 0:
+                    xr = x + gap - 8
+                    xl = x + 8
+                    xe = xr + (xl - xr) * aw
+                    mid = top + box_h // 2 + lift
+                    d.line([(xr, mid), (xe, mid)], fill=GOLD, width=4)
+                    if aw > 0.85:
+                        d.polygon([(xe, mid), (xe + 13, mid - 8), (xe + 13, mid + 8)], fill=GOLD)
+        x -= w + gap
+
+
+def draw_stack(img, name, n, col0, col1, ground, t, t0, h=150, step=0.22):
+    """coins that stack: one more each beat, each rising into place.
+
+    Deliberately not a number: an Arabic-Indic zero reads as a stray dot at phone size.
+    """
+    base = asset_layer(name, h)
+    gap = 14
+    widths = [base.width for _ in range(n)]
+    total = sum(widths) + gap * (n - 1)
+    x = (col0 + col1) // 2 - total // 2
+    for k in range(n):
+        a = ease((t - t0 - k * step) / 0.3)
+        if a > 0:
+            rise = int(26 * (1 - a))
+            lyr = base if a >= 1 else faded(base, a)
+            img.paste(lyr, (int(x), int(ground - h - rise)), lyr)
+        x += base.width + gap
+
+
 class Segment:
     def __init__(self, seg, footer, talk, ex_len):
         self.seg = seg
@@ -291,6 +349,17 @@ class Segment:
                 im = lyr.at(a)
                 img.paste(im, (self.right - im.width + 6 + off, y - 4), im)
             y += lyr.img.height - 12
+
+        # devices: a chain of boxes, a counter
+        if self.seg.get("chain"):
+            ch = self.seg["chain"]
+            draw_chain(d, ch.get("items") or [], self.col0, self.col1,
+                       ch.get("top", 560), t, ch.get("at", 0.5))
+        if self.seg.get("stack"):
+            st = self.seg["stack"]
+            draw_stack(img, st.get("a", "prop-coin"), int(st.get("n", 5)),
+                       self.col0, self.col1, self.card_bottom, t, st.get("at", 0.5),
+                       h=st.get("h", 150))
 
         # the example card and its chips, landing with the spoken example
         if self.geo:
