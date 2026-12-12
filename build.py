@@ -87,11 +87,27 @@ TOP = """<header class="top">
 <a class="brand" href="{brand_home}"><img class="brand-mark" src="{p}assets/brand/logo.svg" alt=""><span class="brand-name">{site}</span></a>
 <div class="menu-wrap">
 <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu"><span class="menu-bars" aria-hidden="true"></span>القائمة</button>
-<div class="menu" id="menu" hidden>
-<a class="menu-item" href="{channel}" target="_blank" rel="noopener">انضم إلى قناة الواتساب</a>
-<button class="menu-item" id="theme" type="button">تغيير إلى الداكن</button>
-<button class="menu-item" id="back" type="button" data-up="{home}">رجوع للخلف</button>
-<button class="menu-item reset" id="reset" type="button">إعادة ضبط التقدم</button>
+<div class="menu" id="menu" hidden aria-labelledby="menu-title">
+<p class="menu-title" id="menu-title">الإعدادات</p>
+<a class="menu-item menu-invite" href="{channel}" target="_blank" rel="noopener">
+<span class="mi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H9l-5 4z"/></svg></span>
+<span class="mi-t">انضم إلى قناة الواتساب</span>
+<span class="mi-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></span>
+</a>
+<button class="menu-item" id="theme" type="button" aria-pressed="false">
+<span class="mi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></span>
+<span class="mi-t">الوضع الداكن</span>
+<span class="switch" aria-hidden="true"><i></i></span>
+</button>
+<button class="menu-item" id="back" type="button" data-up="{home}">
+<span class="mi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
+<span class="mi-t">رجوع للخلف</span>
+</button>
+<div class="menu-sep" aria-hidden="true"></div>
+<button class="menu-item reset" id="reset" type="button">
+<span class="mi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10a8 8 0 1 1 2 7"/><path d="M4 5v5h5"/></svg></span>
+<span class="mi-t">إعادة ضبط التقدم</span>
+</button>
 </div>
 </div>
 </header>

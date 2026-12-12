@@ -65,16 +65,19 @@
     if (set) return set;
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
-  function themeLabel() {
-    if (tbtn) tbtn.textContent = effective() === 'dark' ? 'تغيير إلى الفاتح' : 'تغيير إلى الداكن';
+  function themeState() {
+    if (!tbtn) return;
+    var dark = effective() === 'dark';
+    tbtn.classList.toggle('on', dark);
+    tbtn.setAttribute('aria-pressed', dark ? 'true' : 'false');
   }
-  themeLabel();
+  themeState();
   if (tbtn) {
     tbtn.addEventListener('click', function () {
       var next = effective() === 'dark' ? 'light' : 'dark';
       root.setAttribute('data-theme', next);
       try { localStorage.setItem('theme', next); } catch (e) {}
-      themeLabel();
+      themeState();
       closeMenu();
     });
   }
