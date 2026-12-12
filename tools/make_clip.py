@@ -438,9 +438,28 @@ def build_audio(seg, i, tmp):
 
 
 
+def dur(path):
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                          "-of", "default=nw=1:nk=1", path], capture_output=True, text=True)
+    return float(out.stdout.strip() or 0)
+
+
+def build_audio(seg, i, tmp):
+    wav = seg["wav"]
+    ex_wav = seg.get("example_wav")
+    if ex_wav:
+        joined = os.path.join(tmp, "a%02d.wav" % i)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-i", ex_wav,
+                        "-filter_complex",
+                        "[0:a]aresample=48000[a];[1:a]aresample=48000[b];"
+                        "[a]apad=pad_dur=0.35[a2];[a2][b]concat=n=2:v=0:a=1[out]",
+                        "-map", "[out]", joined], check=True)
+        return joined
+    return wav
+
+
+
 PROMPT = {
-    "ركز معايا": "/downloads/speech-20261212-050512-290a055a.wav",
-    "صحصح معايا": "/downloads/speech-20261212-050514-27e52764.wav",
     "ده مهم": "/downloads/speech-20261212-050516-af44678b.wav",
     "احفظ دي": "/downloads/speech-20261212-050518-c97be017.wav",
     "قول ورايا": "/downloads/speech-20261212-050519-fa8bea8e.wav",
@@ -538,16 +557,12 @@ def splice(seg, i, tmp):
 
 
 def render_segment(seg, footer, i, out_mp4, tmp):
-    if seg.get("beats"):
-        wav, nmap, gaps = splice(seg, i, tmp)
-    else:
-        wav, nmap, gaps = build_audio(seg, i, tmp), (lambda t: t), []
+    wav, nmap, gaps = build_audio(seg, i, tmp), (lambda t: t), []
     ex_len = dur(seg["example_wav"]) if seg.get("example_wav") else 0.0
     total_audio = dur(wav)
     talk = max(0.5, total_audio - ex_len)
     s = Segment(seg, footer, talk, ex_len)
     s.nmap = nmap
-    s.gaps = gaps
     n = max(1, int(round(s.total * FPS)))
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
            "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-", "-i", wav,
