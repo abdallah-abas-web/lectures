@@ -279,8 +279,12 @@ def lesson_block(unit):
     b.append('<div class="stepbar" id="stepbar">'
              '<div class="step-info"><span class="step-count" id="step-count">الخطوة ١ من %s</span>'
              '<span class="step-meter"><i id="step-bar"></i></span></div>'
+             '<div class="step-actions">'
              '<button class="save-btn" id="save-btn" type="button" aria-live="polite">حفظ</button>'
-             '<button class="btn" id="step-next" type="button">التالي</button></div>' % ar(len(steps)))
+             '<div class="step-nav">'
+             '<button class="btn btn-quiet" id="step-prev" type="button" disabled>السابق</button>'
+             '<button class="btn btn-go" id="step-next" type="button">التالي</button>'
+             '</div></div></div>' % ar(len(steps)))
     return "".join(b)
 
 

@@ -171,6 +171,7 @@
     var allSteps = Array.prototype.slice.call(stepsBox.querySelectorAll('.step'));
     var totalSteps = allSteps.length;
     var nextBtn = document.getElementById('step-next');
+    var prevBtn = document.getElementById('step-prev');
     var countEl = document.getElementById('step-count');
     var barEl = document.getElementById('step-bar');
     var lessonId = (document.getElementById('quiz') || {}).getAttribute
@@ -188,20 +189,22 @@
       if (countEl) countEl.textContent = 'الخطوة ' + ar(shown) + ' من ' + ar(totalSteps);
       if (barEl) barEl.style.width = Math.round(100 * shown / totalSteps) + '%';
       document.dispatchEvent(new CustomEvent('lesson-progress', { detail: { shown: shown, total: totalSteps } }));
+      var atEnd = shown >= totalSteps;
       if (nextBtn) {
-        if (shown >= totalSteps) {
-          nextBtn.textContent = 'تم الدرس';
-          nextBtn.disabled = true;
-        } else {
-          nextBtn.textContent = 'التالي';
-          nextBtn.disabled = false;
-        }
+        nextBtn.textContent = atEnd ? 'نهاية الدرس' : 'التالي';
+        nextBtn.disabled = atEnd;
+        nextBtn.setAttribute('aria-disabled', atEnd ? 'true' : 'false');
+      }
+      if (prevBtn) {
+        prevBtn.disabled = shown <= 1;
+        prevBtn.setAttribute('aria-disabled', shown <= 1 ? 'true' : 'false');
       }
     }
 
-    if (nextBtn) nextBtn.addEventListener('click', function () {
-      if (shown >= totalSteps) return;
-      shown += 1;
+    function gotoStep(n) {
+      var target = Math.min(Math.max(n, 1), totalSteps);
+      if (target === shown) return;
+      shown = target;
       sUnit.s = shown;
       save(sState);
       paintSteps();
@@ -210,6 +213,15 @@
         var top = el.getBoundingClientRect().top + window.pageYOffset - 70;
         window.scrollTo({ top: top, behavior: 'smooth' });
       }
+    }
+
+    if (nextBtn) nextBtn.addEventListener('click', function () {
+      if (shown >= totalSteps) return;
+      gotoStep(shown + 1);
+    });
+    if (prevBtn) prevBtn.addEventListener('click', function () {
+      if (shown <= 1) return;
+      gotoStep(shown - 1);
     });
 
     paintSteps();
