@@ -254,3 +254,57 @@ h1 { font-size: clamp(24px, 5.2vw, 34px); line-height: 1.35; margin: 0 0 10px; f
 .keep-label { margin: 0 0 8px; font-weight: 700; color: var(--accent); font-size: 16px; }
 .keep ul { margin: 0; padding: 0 18px 6px 0; }
 .keep li { margin: 0 0 8px; line-height: 1.9; font-size: 17px; }
+
+/* memorisation block: reveal per line */
+.keep-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+.keep-head .keep-label { margin: 0; }
+.keep-all {
+  font: inherit; font-size: 14.5px; color: var(--accent); background: transparent;
+  border: 1px solid var(--accent); border-radius: 999px; padding: 5px 14px; cursor: pointer;
+}
+.keep-item { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 10px; padding: 0; }
+.keep-text { flex: 1 1 auto; line-height: 1.9; font-size: 17px; }
+.keep-mask { display: none; flex: 1 1 auto; color: var(--muted); letter-spacing: .3em; font-size: 15px; }
+.keep-item.masked .keep-text { display: none; }
+.keep-item.masked .keep-mask { display: block; }
+.keep-toggle, .rc-toggle {
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--accent); background: transparent;
+  border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  flex: 0 0 auto; min-height: 34px;
+}
+.keep-toggle:hover, .rc-toggle:hover, .keep-all:hover { border-color: var(--accent); }
+.keep ul { padding: 0; margin: 0; list-style: none; }
+
+/* self check */
+.recall { max-width: 66ch; margin: 0 auto; }
+.recall-lead { color: var(--muted); font-size: 15px; margin: 0 0 16px; }
+.recall ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.rc {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 16px 18px; display: grid; gap: 10px; justify-items: start;
+}
+.rc-q { margin: 0; font-weight: 600; line-height: 1.8; }
+.rc-a { margin: 0; color: var(--ink); line-height: 1.9; border-top: 1px solid var(--line); padding-top: 10px; width: 100%; }
+
+/* terms */
+.term {
+  font: inherit; color: var(--accent); background: transparent; border: 0; padding: 0;
+  border-bottom: 1px dashed var(--accent); cursor: pointer;
+}
+.meaning {
+  display: block; margin: 6px 0 0; padding: 10px 12px; font-size: 16px; line-height: 1.8;
+  color: var(--ink); background: var(--card); border: 1px solid var(--line);
+  border-right: 3px solid var(--accent); border-radius: 10px;
+}
+
+/* phone reading comfort */
+@media (max-width: 460px) {
+  body { font-size: 16.5px; line-height: 1.95; }
+  .wrap { padding: 0 16px 64px; }
+  .book p { font-size: 19px; line-height: 2; text-align: start; margin: 0 0 20px; }
+  .book h2 { font-size: 21px; margin: 34px 0 12px; }
+  .keep-text { font-size: 17.5px; line-height: 1.95; }
+  .keep-item { margin-bottom: 12px; }
+  .q p, .rc-q { font-size: 17.5px; line-height: 1.9; }
+  .meaning { font-size: 16.5px; }
+}

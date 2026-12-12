@@ -113,26 +113,71 @@ def video_block(unit, prefix, vprefix=None):
     )
 
 
+def with_terms(text, terms, counts=None):
+    out = esc(text)
+    counts = counts if counts is not None else {}
+    used = set()
+    pos = 0
+    while True:
+        best = None
+        for i, t in enumerate(terms):
+            if i in used or counts.get(i, 0) >= 2:
+                continue
+            term = esc(t.get("match") or t["t"])
+            idx = out.find(term, pos)
+            if idx != -1 and (best is None or idx < best[0]):
+                best = (idx, i, term)
+        if not best:
+            break
+        idx, i, term = best
+        rep = ('<button class="term" type="button" aria-expanded="false">%s'
+               '<span class="meaning" hidden>%s</span></button>' % (term, esc(terms[i]["m"])))
+        out = out[:idx] + rep + out[idx + len(term):]
+        used.add(i)
+        counts[i] = counts.get(i, 0) + 1
+        pos = idx + len(rep)
+    return out
+
+
 def lesson_block(unit):
     lesson = unit.get("lesson") or []
     keep = unit.get("keep") or []
+    terms = unit.get("terms") or []
+    recall = unit.get("recall") or []
     if not lesson:
         return ""
     b = ['<div class="sep"><span>الدرس</span></div>']
     if keep:
-        b.append('<aside class="keep" aria-label="للحفظ"><p class="keep-label">للحفظ</p><ul>')
+        b.append('<aside class="keep" aria-label="للحفظ">')
+        b.append('<div class="keep-head"><p class="keep-label">للحفظ</p>'
+                 '<button class="keep-all" id="keep-all" type="button" aria-expanded="false">'
+                 'أظهر الكل</button></div><ul>')
         for item in keep:
-            b.append("<li>%s</li>" % esc(item))
+            b.append('<li class="keep-item"><span class="keep-text">%s</span>'
+                     '<span class="keep-mask" aria-hidden="true">• • • • •</span>'
+                     '<button class="keep-toggle" type="button" aria-expanded="false">أظهر</button></li>'
+                     % esc(item))
         b.append("</ul></aside>")
     b.append('<article class="book">')
+    counts = {}
     for block in lesson:
         if "h" in block:
             b.append("<h2>%s</h2>" % esc(block["h"]))
         elif "p" in block:
-            b.append("<p>%s</p>" % esc(block["p"]))
+            b.append("<p>%s</p>" % with_terms(block["p"], terms, counts))
         elif "list" in block:
             b.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(x) for x in block["list"]))
     b.append("</article>")
+    if recall:
+        b.append('<div class="sep"><span>اختبر نفسك</span></div>')
+        b.append('<section class="recall" id="recall">')
+        b.append('<p class="recall-lead">أجب من ذاكرتك أولا، ثم اكشف الجواب. هذه الأسئلة ليست من الاختبار ولا نقاط عليها.</p>')
+        b.append("<ol>")
+        for item in recall:
+            b.append('<li class="rc"><p class="rc-q">%s</p>'
+                     '<button class="rc-toggle" type="button" aria-expanded="false">أظهر الجواب</button>'
+                     '<p class="rc-a" hidden>%s</p></li>' % (esc(item["q"]), esc(item["a"])))
+        b.append("</ol></section>")
     return "".join(b)
 
 
