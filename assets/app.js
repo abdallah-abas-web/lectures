@@ -342,13 +342,14 @@
       return String(t)
         .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
         .replace(/[\u0623\u0625\u0622]/g, '\u0627')
-        .replace(/\u0629/g, '\u0647')
         .replace(/\u0649/g, '\u064A')
         .replace(/[^\u0621-\u064A0-9\s]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
     }
+    function stem(w) { return w.replace(/^\u0627\u0644/, ''); }
     function words(t) { return norm(t).split(' ').filter(Boolean); }
+    function stems(t) { return words(t).map(stem); }
 
     function paintList() {
       listEl.innerHTML = '';
@@ -398,12 +399,13 @@
 
     function check(sentence, typed) {
       var model = words(sentence), mine = words(typed);
+      var ms = stems(sentence), ts = stems(typed);
       var out = [];
       var n = Math.max(model.length, mine.length);
       var right = 0;
       for (var i = 0; i < n; i++) {
         var m = model[i], t = mine[i];
-        if (m && t && m === t) { out.push({ w: t, s: 'ok' }); right++; }
+        if (m && t && ms[i] === ts[i]) { out.push({ w: t, s: 'ok' }); right++; }
         else if (m && t) out.push({ w: t, s: 'bad', want: m });
         else if (t) out.push({ w: t, s: 'bad', want: '' });
         else out.push({ w: m, s: 'miss' });
@@ -428,7 +430,8 @@
       good.textContent = 'الصواب: ' + sentence;
       var sum = document.createElement('p');
       sum.className = 'drill-sum';
-      sum.textContent = 'أصبت ' + ar(res.right) + ' من ' + ar(res.total) + ' كلمة.';
+      var pc = res.total ? Math.round(res.right * 100 / res.total) : 0;
+      sum.textContent = 'أصبت ' + ar(res.right) + ' من ' + ar(res.total) + ' كلمة، والنسبة ' + ar(pc) + ' بالمئة.';
       resultEl.appendChild(your);
       resultEl.appendChild(good);
       resultEl.appendChild(sum);
