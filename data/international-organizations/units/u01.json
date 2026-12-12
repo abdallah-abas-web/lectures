@@ -349,9 +349,7 @@
  },
  "video": {
   "file": "video/units/org-u01.mp4",
-  "poster": "video/posters/org-u01.jpg",
-  "missing": true,
-  "note": "الشرح المسموع لهذا الدرس لم يسجل بعد. الصفحة والمراجعة والتمرين مبنية على نص الملزمة، والشريحة تتولد أول ما يوصل التسجيل."
+  "poster": "video/posters/org-u01.jpg"
  },
  "lecture": "l1",
  "lesson_no": 1,
