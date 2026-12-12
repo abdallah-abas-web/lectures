@@ -442,11 +442,13 @@ def written_block(unit):
         '<textarea id="w-answer" rows="6" spellcheck="false"></textarea></label>'
         '<div class="w-suggest" id="w-suggest" hidden></div>'
         '<div class="w-foot"><span class="w-saved" id="w-saved" hidden>محفوظ في هذا المتصفح</span>'
-        '<span class="w-note">هذا السؤال لا يدخل في الاختبار ولا في النقاط، وتُحفظ إجابته وحدها.</span></div>'
+        '<span class="w-note">تكتب إجابتك بمساعدة كلمات الدرس، ثم تُحفظ لك وحدها ولا تدخل في النقاط.</span></div>'
         '<script type="application/json" id="w-vocab">%s</script>'
+        '<script type="application/json" id="w-model">%s</script>'
         '</section></div>'
         % (" hidden" if (unit.get("questions") or []) else "", unit["id"],
-           esc(w["q"]), esc(w["passage"]), vocab)
+           esc(w["q"]), esc(w["passage"]), vocab,
+           json.dumps(w.get("model") or w.get("passage") or "", ensure_ascii=False))
     )
 
 

@@ -246,6 +246,10 @@
     var vocabEl = document.getElementById('w-vocab');
     var vocab = [];
     try { vocab = JSON.parse(vocabEl ? vocabEl.textContent : '[]') || []; } catch (e) { vocab = []; }
+    var modelEl = document.getElementById('w-model');
+    var modelText = '';
+    try { modelText = JSON.parse(modelEl ? modelEl.textContent : '""') || ''; } catch (e) { modelText = ''; }
+    var modelWords = modelText.split(/\s+/).filter(Boolean);
 
     function currentWord() {
       if (!area) return '';
@@ -254,20 +258,63 @@
       return m ? m[0] : '';
     }
 
+    function normAr(t) {
+      return String(t)
+        .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+        .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+        .replace(/\u0629/g, '\u0647')
+        .replace(/\u0649/g, '\u064A');
+    }
+
+    /* the next words the booklet itself uses after what has been typed */
+    function nextPhrases() {
+      if (!area || modelWords.length < 2) return [];
+      var upto = normAr(area.value.slice(0, area.selectionStart)).replace(/\s+/g, ' ').trim();
+      if (!upto) return [];
+      var typed = upto.split(' ').slice(-3);
+      var out = [];
+      for (var n = typed.length; n >= 1; n--) {
+        var tail = typed.slice(-n).join(' ');
+        for (var i = 0; i + n < modelWords.length; i++) {
+          if (normAr(modelWords.slice(i, i + n).join(' ')) !== tail) continue;
+          var nxt = modelWords.slice(i + n, i + n + 2).join(' ');
+          if (nxt && out.indexOf(nxt) < 0) out.push(nxt);
+          if (out.length >= 3) break;
+        }
+        if (out.length >= 3) break;
+      }
+      return out.slice(0, 3);
+    }
+
     function hideSuggestions() {
       if (suggest) { suggest.hidden = true; suggest.innerHTML = ''; }
     }
 
     function paintSuggestions() {
-      if (!suggest || !vocab.length) return;
+      if (!suggest) return;
       var word = currentWord();
-      if (word.length < 2) { hideSuggestions(); return; }
-      var hits = vocab.filter(function (v) {
-        if (v.indexOf(word) === 0) return true;
-        return v.split(' ').some(function (part) { return part.indexOf(word) === 0; });
-      }).slice(0, 4);
-      if (!hits.length) { hideSuggestions(); return; }
+      var phrases = nextPhrases();
+      var hits = [];
+      if (word.length >= 2) {
+        hits = vocab.filter(function (v) {
+          if (normAr(v).indexOf(normAr(word)) === 0) return true;
+          return normAr(v).split(' ').some(function (part) { return part.indexOf(normAr(word)) === 0; });
+        }).slice(0, 4);
+      } else if (!area.value.trim() && vocab.length) {
+        hits = vocab.slice(0, 3);
+      }
+      if (!phrases.length && !hits.length) { hideSuggestions(); return; }
       suggest.innerHTML = '';
+      phrases.forEach(function (ph) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'w-chip w-chip-next';
+        b.textContent = ph;
+        b.title = 'الكلمة التالية من نص الدرس';
+        b.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+        b.addEventListener('click', function () { insertPhrase(ph); });
+        suggest.appendChild(b);
+      });
       hits.forEach(function (h) {
         var b = document.createElement('button');
         b.type = 'button';
@@ -278,6 +325,24 @@
         suggest.appendChild(b);
       });
       suggest.hidden = false;
+    }
+
+    /* a continuation goes after the word just typed, it does not replace it */
+    function insertPhrase(phrase) {
+      if (!area) return;
+      var start = area.selectionStart;
+      var before = area.value.slice(0, start);
+      var after = area.value.slice(start);
+      var tail = after.match(/^[\u0600-\u06FF]*/)[0];
+      var joined = before + phrase + ' ' + after.slice(tail.length);
+      area.value = joined;
+      var pos = (before + phrase + ' ').length;
+      area.focus();
+      area.setSelectionRange(pos, pos);
+      wUnit.w = area.value;
+      save(wState);
+      if (saved) saved.hidden = false;
+      hideSuggestions();
     }
 
     function insertWord(phrase) {
@@ -550,6 +615,10 @@
     var vocabEl = document.getElementById('w-vocab');
     var vocab = [];
     try { vocab = JSON.parse(vocabEl ? vocabEl.textContent : '[]') || []; } catch (e) { vocab = []; }
+    var modelEl = document.getElementById('w-model');
+    var modelText = '';
+    try { modelText = JSON.parse(modelEl ? modelEl.textContent : '""') || ''; } catch (e) { modelText = ''; }
+    var modelWords = modelText.split(/\s+/).filter(Boolean);
 
     function currentWord() {
       if (!area) return '';
@@ -558,20 +627,63 @@
       return m ? m[0] : '';
     }
 
+    function normAr(t) {
+      return String(t)
+        .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+        .replace(/[\u0623\u0625\u0622]/g, '\u0627')
+        .replace(/\u0629/g, '\u0647')
+        .replace(/\u0649/g, '\u064A');
+    }
+
+    /* the next words the booklet itself uses after what has been typed */
+    function nextPhrases() {
+      if (!area || modelWords.length < 2) return [];
+      var upto = normAr(area.value.slice(0, area.selectionStart)).replace(/\s+/g, ' ').trim();
+      if (!upto) return [];
+      var typed = upto.split(' ').slice(-3);
+      var out = [];
+      for (var n = typed.length; n >= 1; n--) {
+        var tail = typed.slice(-n).join(' ');
+        for (var i = 0; i + n < modelWords.length; i++) {
+          if (normAr(modelWords.slice(i, i + n).join(' ')) !== tail) continue;
+          var nxt = modelWords.slice(i + n, i + n + 2).join(' ');
+          if (nxt && out.indexOf(nxt) < 0) out.push(nxt);
+          if (out.length >= 3) break;
+        }
+        if (out.length >= 3) break;
+      }
+      return out.slice(0, 3);
+    }
+
     function hideSuggestions() {
       if (suggest) { suggest.hidden = true; suggest.innerHTML = ''; }
     }
 
     function paintSuggestions() {
-      if (!suggest || !vocab.length) return;
+      if (!suggest) return;
       var word = currentWord();
-      if (word.length < 2) { hideSuggestions(); return; }
-      var hits = vocab.filter(function (v) {
-        if (v.indexOf(word) === 0) return true;
-        return v.split(' ').some(function (part) { return part.indexOf(word) === 0; });
-      }).slice(0, 4);
-      if (!hits.length) { hideSuggestions(); return; }
+      var phrases = nextPhrases();
+      var hits = [];
+      if (word.length >= 2) {
+        hits = vocab.filter(function (v) {
+          if (normAr(v).indexOf(normAr(word)) === 0) return true;
+          return normAr(v).split(' ').some(function (part) { return part.indexOf(normAr(word)) === 0; });
+        }).slice(0, 4);
+      } else if (!area.value.trim() && vocab.length) {
+        hits = vocab.slice(0, 3);
+      }
+      if (!phrases.length && !hits.length) { hideSuggestions(); return; }
       suggest.innerHTML = '';
+      phrases.forEach(function (ph) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'w-chip w-chip-next';
+        b.textContent = ph;
+        b.title = 'الكلمة التالية من نص الدرس';
+        b.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+        b.addEventListener('click', function () { insertPhrase(ph); });
+        suggest.appendChild(b);
+      });
       hits.forEach(function (h) {
         var b = document.createElement('button');
         b.type = 'button';
@@ -582,6 +694,24 @@
         suggest.appendChild(b);
       });
       suggest.hidden = false;
+    }
+
+    /* a continuation goes after the word just typed, it does not replace it */
+    function insertPhrase(phrase) {
+      if (!area) return;
+      var start = area.selectionStart;
+      var before = area.value.slice(0, start);
+      var after = area.value.slice(start);
+      var tail = after.match(/^[\u0600-\u06FF]*/)[0];
+      var joined = before + phrase + ' ' + after.slice(tail.length);
+      area.value = joined;
+      var pos = (before + phrase + ' ').length;
+      area.focus();
+      area.setSelectionRange(pos, pos);
+      wUnit.w = area.value;
+      save(wState);
+      if (saved) saved.hidden = false;
+      hideSuggestions();
     }
 
     function insertWord(phrase) {
