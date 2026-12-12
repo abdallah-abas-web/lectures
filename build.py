@@ -219,6 +219,26 @@ def quiz_block(unit):
     return "".join(b)
 
 
+
+def written_block(unit):
+    w = unit.get("written") or {}
+    if not w.get("q"):
+        return ""
+    return (
+        '<div class="sep"><span>سؤال مقالي</span></div>'
+        '<section class="written" id="written" data-unit="%s">'
+        '<p class="w-q">%s</p>'
+        '<div class="w-passage" id="w-passage" hidden>'
+        '<p class="w-label">من نص الدرس</p><p class="w-text">%s</p></div>'
+        '<label class="w-field"><span>إجابتك</span>'
+        '<textarea id="w-answer" rows="6" spellcheck="false"></textarea></label>'
+        '<div class="w-foot"><span class="w-saved" id="w-saved" hidden>محفوظ في هذا المتصفح</span>'
+        '<span class="w-note">لا يدخل هذا السؤال في الاختبار ولا في النقاط، ويحفظ وحده.</span></div>'
+        '</section>'
+        % (unit["id"], esc(w["q"]), esc(w["passage"]))
+    )
+
+
 def unit_body(unit, idx, units, prefix, vprefix=None, nav_home="index.html", nav_label="كل الدروس"):
     b = ['<p class="station">%s</p>' % esc(unit["station"]), "<h1>%s</h1>" % esc(unit["title"])]
     if unit.get("lead"):
@@ -226,6 +246,7 @@ def unit_body(unit, idx, units, prefix, vprefix=None, nav_home="index.html", nav
     b.append(video_block(unit, prefix, vprefix))
     b.append(lesson_block(unit))
     b.append(quiz_block(unit))
+    b.append(written_block(unit))
     nav = ['<nav class="pager">']
     if idx > 0:
         nav.append('<a href="%s.html">السابق: %s</a>' % (units[idx - 1]["id"], esc(units[idx - 1]["title"])))

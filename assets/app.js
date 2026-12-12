@@ -101,6 +101,45 @@
     el.setAttribute('aria-expanded', m.hidden ? 'false' : 'true');
   });
 
+  /* ---------- written question ---------- */
+  var written = document.getElementById('written');
+  if (written) {
+    var wId = written.getAttribute('data-unit');
+    var wState = load();
+    var wUnit = unitState(wState, wId);
+    var area = document.getElementById('w-answer');
+    var saved = document.getElementById('w-saved');
+    var passage = document.getElementById('w-passage');
+    var saveTimer = null;
+
+    if (area) {
+      area.value = wUnit.w || '';
+      area.addEventListener('input', function () {
+        wUnit.w = area.value;
+        if (saved) saved.hidden = true;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(function () {
+          save(wState);
+          if (saved) saved.hidden = false;
+        }, 500);
+      });
+      area.addEventListener('blur', function () { save(wState); if (saved) saved.hidden = false; });
+    }
+
+    var revealPassage = function () {
+      if (passage) passage.hidden = false;
+    };
+    if ('IntersectionObserver' in window && passage) {
+      var obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) { revealPassage(); obs.disconnect(); } });
+      }, { threshold: 0.35 });
+      obs.observe(written);
+    } else {
+      revealPassage();
+    }
+    if (area) area.addEventListener('focus', revealPassage);
+  }
+
   /* ---------- unit page ---------- */
   var quiz = document.getElementById('quiz');
   if (quiz) {

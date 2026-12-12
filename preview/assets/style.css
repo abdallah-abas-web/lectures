@@ -308,3 +308,27 @@ h1 { font-size: clamp(24px, 5.2vw, 34px); line-height: 1.35; margin: 0 0 10px; f
   .q p, .rc-q { font-size: 17.5px; line-height: 1.9; }
   .meaning { font-size: 16.5px; }
 }
+
+/* written question */
+.written {
+  max-width: 66ch; margin: 0 auto; background: var(--card); border: 1px solid var(--line);
+  border-radius: 18px; padding: 20px; box-shadow: var(--shadow);
+}
+.w-q { margin: 0 0 14px; font-weight: 600; font-size: 18px; line-height: 1.85; }
+.w-passage {
+  border-right: 3px solid var(--accent); background: var(--paper); border-radius: 10px;
+  padding: 12px 14px; margin: 0 0 16px;
+}
+.w-label { margin: 0 0 6px; color: var(--accent); font-size: 14px; font-weight: 700; }
+.w-text { margin: 0; line-height: 1.95; }
+.w-field { display: grid; gap: 8px; }
+.w-field span { color: var(--muted); font-size: 14.5px; }
+.w-field textarea {
+  font: inherit; font-size: 17px; line-height: 1.9; color: var(--ink);
+  background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; width: 100%; resize: vertical; min-height: 140px;
+}
+.w-field textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.w-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0 0; }
+.w-saved { color: var(--ok); font-size: 14px; }
+.w-note { color: var(--muted); font-size: 14px; }
