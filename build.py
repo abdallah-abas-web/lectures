@@ -406,6 +406,35 @@ def channel_block():
         '</section>' % CHANNEL)
 
 
+ARROW_R = ('<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" '
+           'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+           '<path d="M9 5l7 7-7 7"/></svg>')
+ARROW_L = ('<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" '
+           'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+           '<path d="M15 5l-7 7 7 7"/></svg>')
+
+
+def pager_html(prev, nxt):
+    """prev and nxt are (href, kind, title) or None. Back sits right, forward left."""
+    cards = []
+    if prev:
+        href, kind, title = prev
+        cards.append('<a class="pg pg-prev" href="%s"><span class="pg-arrow">%s</span>'
+                     '<span class="pg-body"><span class="pg-k">%s</span>'
+                     '<span class="pg-t">%s</span></span></a>'
+                     % (href, ARROW_R, esc(kind), esc(title)))
+    if nxt:
+        href, kind, title = nxt
+        cards.append('<a class="pg pg-next" href="%s">'
+                     '<span class="pg-body"><span class="pg-k">%s</span>'
+                     '<span class="pg-t">%s</span></span><span class="pg-arrow">%s</span></a>'
+                     % (href, esc(kind), esc(title), ARROW_L))
+    if not cards:
+        return ""
+    return '<nav class="pager">%s</nav>' % "".join(cards)
+
+
+
 def unit_body(unit, idx, units, prefix, vprefix=None, nav_home="index.html", nav_label="كل الدروس"):
     b = ['<p class="station">%s</p>' % esc(unit["station"]), "<h1>%s</h1>" % esc(unit["title"])]
     if unit.get("lead"):
@@ -414,17 +443,11 @@ def unit_body(unit, idx, units, prefix, vprefix=None, nav_home="index.html", nav
     b.append(lesson_block(unit))
     b.append(quiz_block(unit))
     b.append(written_block(unit))
-    nav = ['<nav class="pager">']
-    if idx > 0:
-        nav.append('<a href="%s.html">السابق: %s</a>' % (units[idx - 1]["id"], esc(units[idx - 1]["title"])))
-    else:
-        nav.append('<a href="%s">%s</a>' % (nav_home, esc(nav_label)))
-    if idx < len(units) - 1:
-        nav.append('<a href="%s.html">التالي: %s</a>' % (units[idx + 1]["id"], esc(units[idx + 1]["title"])))
-    else:
-        nav.append('<a href="%s">%s</a>' % (nav_home, esc(nav_label)))
-    nav.append("</nav>")
-    b.append("".join(nav))
+    prev = (("%s.html" % units[idx - 1]["id"], "السابق", units[idx - 1]["title"])
+            if idx > 0 else (nav_home, "رجوع", nav_label))
+    nxt = (("%s.html" % units[idx + 1]["id"], "التالي", units[idx + 1]["title"])
+           if idx < len(units) - 1 else (nav_home, "رجوع", nav_label))
+    b.append(pager_html(prev, nxt))
     return "".join(b)
 
 
@@ -552,17 +575,11 @@ def lecture_body(course, lec, by_id, prev_lec, next_lec):
         b.append('<p class="lead">%s</p>' % esc(lec["subtitle"]))
     b.append(progress_card(us))
     b.append('<ul class="units">%s</ul>' % "".join(row_html(u, ar(i + 1)) for i, u in enumerate(us)))
-    nav = ['<nav class="pager">']
-    if prev_lec:
-        nav.append('<a href="%s.html">السابق: %s</a>' % (prev_lec["id"], esc(prev_lec["title"])))
-    else:
-        nav.append('<a href="../index.html">الفرقة</a>')
-    if next_lec:
-        nav.append('<a href="%s.html">التالي: %s</a>' % (next_lec["id"], esc(next_lec["title"])))
-    else:
-        nav.append('<a href="../index.html">الفرقة</a>')
-    nav.append("</nav>")
-    b.append("".join(nav))
+    prev = (("%s.html" % prev_lec["id"], "السابق", prev_lec["title"])
+            if prev_lec else ("../index.html", "رجوع", course["title"]))
+    nxt = (("%s.html" % next_lec["id"], "التالي", next_lec["title"])
+           if next_lec else ("../index.html", "رجوع", course["title"]))
+    b.append(pager_html(prev, nxt))
     return "".join(b)
 
 

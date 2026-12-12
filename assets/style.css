@@ -235,10 +235,43 @@ h1 { font-family: var(--font-display); font-size: clamp(24px, 5.2vw, 34px); line
 .course p { margin: 0; color: var(--muted); font-size: 15.5px; }
 
 .pager {
-  display: flex; justify-content: space-between; gap: 12px; margin-top: 36px;
-  padding-top: 18px; border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line);
 }
-.pager a { color: var(--accent); text-decoration: none; font-size: 15px; padding: 8px 0; }
+.pg {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  min-height: 72px; padding: 12px 13px; border-radius: 14px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  text-decoration: none;
+  transition: border-color .15s ease, background .15s ease, transform .12s ease;
+}
+.pg:only-child { grid-column: 1 / -1; }
+.pg:hover { border-color: var(--gold); }
+.pg:active { transform: translateY(1px); }
+.pg:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.pg-body { display: grid; gap: 3px; min-width: 0; flex: 1 1 auto; }
+.pg-k { font-size: 12.5px; line-height: 1.2; color: var(--muted); letter-spacing: .02em; }
+.pg-t {
+  font-size: 15.5px; font-weight: 600; line-height: 1.5; color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.pg-arrow {
+  flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center;
+}
+.pg-prev .pg-arrow { border: 1px solid var(--line); color: var(--muted); }
+.pg-next { background: var(--gold-bg); border-color: var(--gold); }
+.pg-next .pg-k { color: var(--gold-ink); }
+.pg-next .pg-t { font-weight: 700; font-size: 16px; }
+.pg-next .pg-arrow { background: var(--gold); color: var(--on-gold); }
+.pg-next:hover { background: var(--gold-soft); border-color: var(--gold-soft); }
+@media (max-width: 430px) {
+  .pager { gap: 8px; }
+  .pg { min-height: 76px; padding: 11px 11px; gap: 8px; }
+  .pg-t { font-size: 15px; }
+  .pg-next .pg-t { font-size: 15.5px; }
+  .pg-arrow { width: 28px; height: 28px; }
+}
 
 .foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13.5px; }
 
