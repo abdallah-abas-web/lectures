@@ -227,7 +227,10 @@ def video_block(unit, prefix, vprefix=None):
                 '</div></section>')
     poster_attr = ""
     if v.get("poster"):
-        poster_attr = ' poster="%s%s"' % (vprefix, v["poster"])
+        poster_src = vprefix + v["poster"]
+        if os.path.exists(os.path.join(ROOT, v["poster"])):
+            poster_src += "?v=%d" % int(os.path.getmtime(os.path.join(ROOT, v["poster"])))
+        poster_attr = ' poster="%s"' % poster_src
     elif os.path.exists(os.path.join(ROOT, "video", "posters", unit["id"] + ".jpg")) and not v.get("org_poster_skip"):
         poster_attr = ' poster="%s"' % poster
     ver = "?v=%d" % int(os.path.getmtime(os.path.join(ROOT, src)))
