@@ -124,6 +124,8 @@
       });
     });
 
+    if (quizLocked) setQuizLock(true);
+
     if (again) {
       again.addEventListener('click', function () {
         us.a = {};
