@@ -351,9 +351,13 @@ h1 { font-size: clamp(24px, 5.2vw, 34px); line-height: 1.35; margin: 0 0 10px; f
 .step-ask { background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; justify-items: start; }
 .ask-q { margin: 0; font-weight: 600; line-height: 1.8; }
 .step-cmp .cmp-wrap { overflow-x: auto; }
-table.cmp { width: 100%; border-collapse: collapse; font-size: 16px; }
-table.cmp th, table.cmp td { border: 1px solid var(--line); padding: 9px 11px; text-align: start; line-height: 1.7; }
-table.cmp th { background: var(--card); font-weight: 700; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 16px; table-layout: fixed; }
+table.cmp col.cmp-lab { width: var(--cmp-lab, 34%); }
+table.cmp col:not(.cmp-lab) { width: var(--cmp-col, 33%); }
+table.cmp th, table.cmp td { border: 1px solid var(--line); padding: 9px 11px; text-align: start; line-height: 1.7; vertical-align: top; overflow-wrap: break-word; }
+table.cmp thead th { background: var(--card); font-weight: 700; }
+table.cmp thead th.cmp-corner { background: transparent; border-block-start-color: transparent; border-inline-start-color: transparent; }
+table.cmp tbody th[scope="row"] { background: var(--card); font-weight: 600; }
 .stepbar {
   max-width: 66ch; margin: 6px auto 30px; display: flex; align-items: center;
   justify-content: space-between; gap: 14px; padding: 12px 14px;
@@ -368,8 +372,8 @@ table.cmp th { background: var(--card); font-weight: 700; }
   .step-body { font-size: 19px; line-height: 2; text-align: start; }
   .step-h { font-size: 21px; }
   .stepbar { position: sticky; bottom: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
-  table.cmp { font-size: 15px; }
-  table.cmp th, table.cmp td { padding: 8px 9px; }
+  table.cmp { font-size: 14px; }
+  table.cmp th, table.cmp td { padding: 7px 8px; line-height: 1.6; }
 }
 
 /* quiz gate and one-question-at-a-time */

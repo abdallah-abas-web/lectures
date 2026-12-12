@@ -150,12 +150,36 @@ def step_html(step, i, terms, counts):
                 '<button class="rc-toggle" type="button" aria-expanded="false">أظهر الجواب</button>'
                 '<p class="rc-a" hidden>%s</p></div>' % (i, esc(step["q"]), esc(step["a"])))
     if kind == "cmp":
-        head = "".join("<th>%s</th>" % esc(c) for c in step["cols"])
-        rows = "".join("<tr>%s</tr>" % "".join("<td>%s</td>" % esc(c) for c in row) for row in step["rows"])
+        cols = list(step["cols"])
+        n = len(step["rows"][0])
+        # The first column always holds the row label. When the data gives one
+        # header fewer than there are cells, that label column gets a blank
+        # corner so every header sits over the cells it names.
+        if len(cols) == n - 1:
+            heads = [""] + cols
+        elif len(cols) == n:
+            heads = cols
+        else:
+            raise SystemExit("cmp table in step %d: %d headers for %d cells"
+                             % (i, len(cols), n))
+        lab = 36 if n == 3 else 32
+        rest = (100 - lab) / (n - 1)
+        cg = '<colgroup><col class="cmp-lab">%s</colgroup>' % (
+            '<col>' * (n - 1))
+        head = "".join('<th scope="col"%s>%s</th>'
+                       % (' class="cmp-corner"' if j == 0 and not heads[0] else "", esc(c))
+                       for j, c in enumerate(heads))
+        rows = ""
+        for row in step["rows"]:
+            cells = "".join(
+                ('<th scope="row">%s</th>' if j == 0 else "<td>%s</td>") % esc(c)
+                for j, c in enumerate(row))
+            rows += "<tr>%s</tr>" % cells
         return ('<div class="step step-cmp" data-i="%d"><p class="step-tag">قارن</p>'
-                '<h2 class="step-h">%s</h2><div class="cmp-wrap"><table class="cmp">'
-                '<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div></div>'
-                % (i, esc(step["h"]), head, rows))
+                '<h2 class="step-h">%s</h2><div class="cmp-wrap"><table class="cmp" '
+                'style="--cmp-lab:%d%%;--cmp-col:%.4f%%">'
+                '%s<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div></div>'
+                % (i, esc(step["h"]), lab, rest, cg, head, rows))
     h = '<h2 class="step-h">%s</h2>' % esc(step["h"]) if step.get("h") else ""
     return ('<div class="step" data-i="%d">%s<p class="step-body">%s</p></div>'
             % (i, h, with_terms(step["p"], terms, counts)))
