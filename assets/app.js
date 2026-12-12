@@ -37,6 +37,7 @@
     }
     if (n >= 11) return (feminine ? TEEN_F : TEEN_M)[n - 10];
     if (n === 10) return feminine ? 'عشر' : 'عشرة';
+    if (n === 2 && genitive) return feminine ? 'اثنتين' : 'اثنين';
     return (feminine ? ONES_F : ONES_M)[n];
   }
 

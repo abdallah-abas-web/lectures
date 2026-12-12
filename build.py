@@ -82,6 +82,8 @@ def w(n, feminine=False, genitive=False):
         return (TEEN_F if feminine else TEEN_M)[n - 10]
     if n == 10:
         return "عشر" if feminine else "عشرة"
+    if n == 2 and genitive:
+        return "اثنتين" if feminine else "اثنين"
     return (ONES_F if feminine else ONES_M)[n]
 
 
@@ -393,7 +395,7 @@ def quiz_block(unit):
     b.append('<div class="quizhead"><h2>الاختبار</h2>')
     b.append('<p class="score" id="score" aria-live="polite">لم تجب بعد</p></div>')
     b.append('<div class="meter"><i id="qbar"></i></div>')
-    b.append('<p class="hint">%s لكل إجابة صحيحة، و%s عند إكمال أسئلة الدرس. مجموعك في الدرس: <span id="unit-points">صفر نقطة</span>.</p>'
+    b.append('<p class="hint">%s لكل إجابة صحيحة، و%s عند إكمال أسئلة الدرس. مجموعك في الدرس: <span id="unit-points">لا نقاط بعد</span>.</p>'
              % (plural_points(PER_Q), plural_points(BONUS)))
     b.append('<p class="q-pos" id="q-pos">السؤال الأول من %s</p>' % w(len(qs), genitive=True))
     for qi, q in enumerate(qs, 1):
