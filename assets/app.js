@@ -1,6 +1,7 @@
 (function () {
   var AR = '٠١٢٣٤٥٦٧٨٩';
-  var KEY = 'lectures.v1';
+  /* progress is scoped to the course folder: u01 exists in every subject */
+  var KEY = 'lectures.v1:' + ((document.documentElement.getAttribute('data-course')) || 'root');
   var PER_Q = 10, BONUS = 20;
 
   function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }

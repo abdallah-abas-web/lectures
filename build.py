@@ -127,7 +127,7 @@ def plural_q(n):
 
 
 HEAD = """<!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-course="{course}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -199,7 +199,11 @@ def asset_versions():
 
 def page(path, title, desc, body, prefix, home, home_label, note=None):
     full_title = title if title == SITE else "%s | %s" % (title, SITE)
-    out = HEAD.format(title=esc(full_title), desc=esc(desc), p=prefix, **asset_versions())
+    course = os.path.relpath(os.path.dirname(path), ROOT).replace(os.sep, "/")
+    if course in (".", ""):
+        course = "root"
+    out = HEAD.format(title=esc(full_title), desc=esc(desc), p=prefix, course=esc(course),
+                      **asset_versions())
     if note:
         out += "<!-- %s -->\n" % note
     if home:
