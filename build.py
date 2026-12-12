@@ -226,10 +226,49 @@ def quiz_block(unit):
     return "".join(b)
 
 
+def written_vocab(unit):
+    import re as _re
+    seen, out = set(), []
+
+    def add(phrase):
+        phrase = " ".join(phrase.split()).strip(" .,؛:؟!")
+        if not phrase or len(phrase) > 48:
+            return
+        if phrase[0] in "وفبكل" and len(phrase.split()) > 1:
+            return
+        key = phrase.replace("ال", "", 1) if phrase.startswith("ال") else phrase
+        if key in seen:
+            return
+        seen.add(key)
+        out.append(phrase)
+
+    for t in unit.get("terms") or []:
+        add(t["t"])
+    for k in unit.get("keep") or []:
+        for part in _re.split(r"[،؛:]", k):
+            part = part.strip()
+            if 2 <= len(part.split()) <= 5:
+                add(part)
+    w = unit.get("written") or {}
+    for src in (w.get("passage", ""), w.get("q", "")):
+        for part in _re.split(r"[.؟!،؛:]", src):
+            part = part.strip()
+            if 2 <= len(part.split()) <= 4:
+                add(part)
+    for st in unit.get("steps") or []:
+        body = st.get("p") or st.get("q") or ""
+        for part in _re.split(r"[.؟!،؛:]", body):
+            part = part.strip()
+            if 2 <= len(part.split()) <= 3:
+                add(part)
+    return out[:70]
+
+
 def written_block(unit):
     w = unit.get("written") or {}
     if not w.get("q"):
         return ""
+    vocab = json.dumps(written_vocab(unit), ensure_ascii=False)
     return (
         '<div class="sep"><span>سؤال مقالي</span></div>'
         '<section class="written" id="written" data-unit="%s"%s>'
@@ -238,10 +277,13 @@ def written_block(unit):
         '<p class="w-label">من نص الدرس</p><p class="w-text">%s</p></div>'
         '<label class="w-field"><span>إجابتك</span>'
         '<textarea id="w-answer" rows="6" spellcheck="false"></textarea></label>'
+        '<div class="w-suggest" id="w-suggest" hidden></div>'
         '<div class="w-foot"><span class="w-saved" id="w-saved" hidden>محفوظ في هذا المتصفح</span>'
         '<span class="w-note">لا يدخل هذا السؤال في الاختبار ولا في النقاط، ويحفظ وحده.</span></div>'
+        '<script type="application/json" id="w-vocab">%s</script>'
         '</section>'
-        % (unit["id"], " hidden" if (unit.get("questions") or []) else "", esc(w["q"]), esc(w["passage"]))
+        % (unit["id"], " hidden" if (unit.get("questions") or []) else "",
+           esc(w["q"]), esc(w["passage"]), vocab)
     )
 
 

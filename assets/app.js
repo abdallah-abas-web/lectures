@@ -168,7 +168,71 @@
     var passage = document.getElementById('w-passage');
     var saveTimer = null;
 
+    /* word suggestions drawn from this lesson's own wording */
+    var suggest = document.getElementById('w-suggest');
+    var vocabEl = document.getElementById('w-vocab');
+    var vocab = [];
+    try { vocab = JSON.parse(vocabEl ? vocabEl.textContent : '[]') || []; } catch (e) { vocab = []; }
+
+    function currentWord() {
+      if (!area) return '';
+      var upto = area.value.slice(0, area.selectionStart);
+      var m = upto.match(/[\u0600-\u06FF]+$/);
+      return m ? m[0] : '';
+    }
+
+    function hideSuggestions() {
+      if (suggest) { suggest.hidden = true; suggest.innerHTML = ''; }
+    }
+
+    function paintSuggestions() {
+      if (!suggest || !vocab.length) return;
+      var word = currentWord();
+      if (word.length < 2) { hideSuggestions(); return; }
+      var hits = vocab.filter(function (v) {
+        if (v.indexOf(word) === 0) return true;
+        return v.split(' ').some(function (part) { return part.indexOf(word) === 0; });
+      }).slice(0, 4);
+      if (!hits.length) { hideSuggestions(); return; }
+      suggest.innerHTML = '';
+      hits.forEach(function (h) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'w-chip';
+        b.textContent = h;
+        b.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+        b.addEventListener('click', function () { insertWord(h); });
+        suggest.appendChild(b);
+      });
+      suggest.hidden = false;
+    }
+
+    function insertWord(phrase) {
+      if (!area) return;
+      var start = area.selectionStart;
+      var end = area.selectionEnd;
+      var before = area.value.slice(0, start);
+      var after = area.value.slice(end);
+      var m = before.match(/[\u0600-\u06FF]+$/);
+      var keepPart = m ? before.slice(0, before.length - m[0].length) : before;
+      var joined = keepPart + phrase + ' ' + after;
+      area.value = joined;
+      var pos = (keepPart + phrase + ' ').length;
+      area.focus();
+      area.setSelectionRange(pos, pos);
+      wUnit.w = area.value;
+      save(wState);
+      if (saved) saved.hidden = false;
+      hideSuggestions();
+    }
+
     if (area) {
+      area.addEventListener('input', paintSuggestions);
+      area.addEventListener('click', paintSuggestions);
+      area.addEventListener('keyup', function (e) {
+        if (e.key === 'Escape') hideSuggestions();
+      });
+      area.addEventListener('blur', function () { setTimeout(hideSuggestions, 150); });
       area.value = wUnit.w || '';
       area.addEventListener('input', function () {
         wUnit.w = area.value;
@@ -408,7 +472,71 @@
     var passage = document.getElementById('w-passage');
     var saveTimer = null;
 
+    /* word suggestions drawn from this lesson's own wording */
+    var suggest = document.getElementById('w-suggest');
+    var vocabEl = document.getElementById('w-vocab');
+    var vocab = [];
+    try { vocab = JSON.parse(vocabEl ? vocabEl.textContent : '[]') || []; } catch (e) { vocab = []; }
+
+    function currentWord() {
+      if (!area) return '';
+      var upto = area.value.slice(0, area.selectionStart);
+      var m = upto.match(/[\u0600-\u06FF]+$/);
+      return m ? m[0] : '';
+    }
+
+    function hideSuggestions() {
+      if (suggest) { suggest.hidden = true; suggest.innerHTML = ''; }
+    }
+
+    function paintSuggestions() {
+      if (!suggest || !vocab.length) return;
+      var word = currentWord();
+      if (word.length < 2) { hideSuggestions(); return; }
+      var hits = vocab.filter(function (v) {
+        if (v.indexOf(word) === 0) return true;
+        return v.split(' ').some(function (part) { return part.indexOf(word) === 0; });
+      }).slice(0, 4);
+      if (!hits.length) { hideSuggestions(); return; }
+      suggest.innerHTML = '';
+      hits.forEach(function (h) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'w-chip';
+        b.textContent = h;
+        b.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
+        b.addEventListener('click', function () { insertWord(h); });
+        suggest.appendChild(b);
+      });
+      suggest.hidden = false;
+    }
+
+    function insertWord(phrase) {
+      if (!area) return;
+      var start = area.selectionStart;
+      var end = area.selectionEnd;
+      var before = area.value.slice(0, start);
+      var after = area.value.slice(end);
+      var m = before.match(/[\u0600-\u06FF]+$/);
+      var keepPart = m ? before.slice(0, before.length - m[0].length) : before;
+      var joined = keepPart + phrase + ' ' + after;
+      area.value = joined;
+      var pos = (keepPart + phrase + ' ').length;
+      area.focus();
+      area.setSelectionRange(pos, pos);
+      wUnit.w = area.value;
+      save(wState);
+      if (saved) saved.hidden = false;
+      hideSuggestions();
+    }
+
     if (area) {
+      area.addEventListener('input', paintSuggestions);
+      area.addEventListener('click', paintSuggestions);
+      area.addEventListener('keyup', function (e) {
+        if (e.key === 'Escape') hideSuggestions();
+      });
+      area.addEventListener('blur', function () { setTimeout(hideSuggestions, 150); });
       area.value = wUnit.w || '';
       area.addEventListener('input', function () {
         wUnit.w = area.value;
