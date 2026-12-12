@@ -93,7 +93,8 @@ def main():
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-i", png,
                         "-i", wav, "-t", "%.2f" % length,
                         "-af", "apad=pad_dur=0.45,aresample=48000",
-                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", "25",
+                        "-c:v", "libx264", "-preset", "veryfast", "-tune", "stillimage",
+                        "-pix_fmt", "yuv420p", "-r", "25",
                         "-c:a", "aac", "-b:a", "160k", "-shortest", part], check=True)
         parts.append(part)
     listing = os.path.join(tmp, "list.txt")
