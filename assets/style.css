@@ -506,3 +506,16 @@ table.cmp tbody th[scope="row"] { background: var(--card); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   .term.pulse { animation: none; }
 }
+
+/* a flagged passage reads as one band across the full width of every line */
+.step-body p { margin: 0 0 .45em; }
+.step-body p:last-child { margin-bottom: 0; }
+.imp-band { border-radius: 8px; padding: .18em .6em; margin: 0 0 .45em; }
+.imp-band.imp-r { background: #f7dedb; }
+.imp-band.imp-b { background: #dce9fa; }
+:root[data-theme="dark"] .imp-band.imp-r { background: rgba(179, 38, 30, .26); }
+:root[data-theme="dark"] .imp-band.imp-b { background: rgba(31, 95, 168, .3); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .imp-band.imp-r { background: rgba(179, 38, 30, .26); }
+  :root:not([data-theme="light"]) .imp-band.imp-b { background: rgba(31, 95, 168, .3); }
+}

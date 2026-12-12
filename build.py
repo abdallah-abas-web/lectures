@@ -156,6 +156,24 @@ def with_terms(text, terms, counts=None):
 MARK = re.compile(r"\[\[([rb]):(.+?)\]\]", re.S)
 
 
+def rich_blocks(text, terms, counts):
+    """Step prose as full-width bands: a flagged passage becomes its own block so
+    the tint runs the whole width of every line it wraps onto."""
+    parts, pos = [], 0
+    for m in MARK.finditer(text):
+        if m.start() > pos:
+            seg = text[pos:m.start()].strip()
+            if seg:
+                parts.append('<p>%s</p>' % with_terms(seg, terms, counts))
+        cls = "imp-band imp-r" if m.group(1) == "r" else "imp-band imp-b"
+        parts.append('<p class="%s">%s</p>' % (cls, esc(m.group(2).strip())))
+        pos = m.end()
+    tail = text[pos:].strip()
+    if tail:
+        parts.append('<p>%s</p>' % with_terms(tail, terms, counts))
+    return '<div class="step-body">%s</div>' % "".join(parts)
+
+
 def rich(text, terms, counts):
     """Render step prose: [[r:...]] marks a red (rule) passage, [[b:...]] a blue
     (definition) one, everything else runs through the term buttons."""
@@ -217,8 +235,9 @@ def step_html(step, i, terms, counts):
                 '%s<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div></div>'
                 % (i, esc(step["h"]), lab, rest, cg, head, rows))
     h = '<h2 class="step-h">%s</h2>' % esc(step["h"]) if step.get("h") else ""
-    return ('<div class="step" data-i="%d">%s<p class="step-body">%s</p></div>'
-            % (i, h, rich(step["p"], terms, counts)))
+    body = (rich_blocks(step["p"], terms, counts) if "[[" in step["p"]
+            else '<p class="step-body">%s</p>' % with_terms(step["p"], terms, counts))
+    return ('<div class="step" data-i="%d">%s%s</div>' % (i, h, body))
 
 
 def lesson_block(unit):
