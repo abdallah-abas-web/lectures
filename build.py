@@ -4,7 +4,7 @@
 Content lives in data/courses.json and data/<slug>/{course.json,units/*.json}.
 Adding a lecture means adding a folder plus one entry, then running this script.
 
-  python3 build.py                     # build every course into courses/
+  python3 build.py                     # build the site into the repo root
   python3 build.py --preview u01 --out preview
 """
 import argparse
@@ -15,7 +15,7 @@ import shutil
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(ROOT, "data")
-OUT = os.path.join(ROOT, "courses")
+OUT = ROOT
 AR = "٠١٢٣٤٥٦٧٨٩"
 PER_Q = 10
 BONUS = 20
@@ -167,7 +167,7 @@ def quiz_block(unit):
     return "".join(b)
 
 
-def unit_body(unit, idx, units, prefix, vprefix=None):
+def unit_body(unit, idx, units, prefix, vprefix=None, nav_home="index.html", nav_label="كل الدروس"):
     b = ['<p class="station">%s</p>' % esc(unit["station"]), "<h1>%s</h1>" % esc(unit["title"])]
     if unit.get("lead"):
         b.append('<p class="lead">%s</p>' % esc(unit["lead"]))
@@ -178,51 +178,107 @@ def unit_body(unit, idx, units, prefix, vprefix=None):
     if idx > 0:
         nav.append('<a href="%s.html">السابق: %s</a>' % (units[idx - 1]["id"], esc(units[idx - 1]["title"])))
     else:
-        nav.append('<a href="index.html">كل الدروس</a>')
+        nav.append('<a href="%s">%s</a>' % (nav_home, esc(nav_label)))
     if idx < len(units) - 1:
         nav.append('<a href="%s.html">التالي: %s</a>' % (units[idx + 1]["id"], esc(units[idx + 1]["title"])))
     else:
-        nav.append('<a href="index.html">كل الدروس</a>')
+        nav.append('<a href="%s">%s</a>' % (nav_home, esc(nav_label)))
     nav.append("</nav>")
     b.append("".join(nav))
     return "".join(b)
 
 
-def course_body(course, units):
-    total = len(units)
-    max_points = sum(len(u["questions"]) * PER_Q + BONUS for u in units if u.get("questions"))
-    b = ['<p class="station">%s</p>' % esc(course.get("subtitle", "")), "<h1>%s</h1>" % esc(course["title"])]
-    if course.get("source"):
-        b.append('<p class="lead">%s</p>' % esc(course["source"]))
-    b.append('<section class="progress-card" id="course-progress">')
-    b.append('<div class="progress-top"><strong id="course-label">الدروس المكتملة ٠ من %s</strong>' % ar(total))
-    b.append('<span><span id="course-points">٠</span> من %s</span></div>' % plural_points(max_points))
-    b.append('<div class="meter"><i id="course-bar"></i></div>')
-    b.append('<div class="progress-foot">')
-    b.append('<a class="btn" id="continue" href="#" hidden>أكمل من حيث توقفت</a></div></section>')
+def progress_card(units, max_points, label_total):
+    return (
+        '<section class="progress-card" id="course-progress">'
+        '<div class="progress-top"><strong id="course-label">الدروس المكتملة ٠ من %s</strong>'
+        '<span><span id="course-points">٠</span> من %s</span></div>'
+        '<div class="meter"><i id="course-bar"></i></div>'
+        '<div class="progress-foot"><a class="btn" id="continue" href="#" hidden>أكمل من حيث توقفت</a></div>'
+        '</section>'
+        % (ar(label_total), plural_points(max_points))
+    )
+
+
+def row_html(u, badge, href_prefix=""):
+    return (
+        '<li><a href="%s%s.html" data-unit="%s" data-questions="%d">'
+        '<span class="badge">%s</span>'
+        '<span class="body"><span class="t">%s</span><span class="m">%s أسئلة</span></span>'
+        '<span class="status">لم تبدأ</span></a></li>'
+        % (href_prefix, u["id"], u["id"], len(u.get("questions") or []), badge, esc(u["title"]),
+           ar(len(u.get("questions") or [])))
+    )
+
+
+def lecture_section(course, lec, by_id, href=None, href_prefix=""):
+    b = ['<section class="lecture">']
+    title = esc(lec["title"])
+    if href:
+        b.append('<h2><a href="%s">%s</a></h2>' % (href, title))
+    else:
+        b.append('<h2>%s</h2>' % title)
+    if lec.get("subtitle"):
+        b.append('<p class="lecture-sub">%s</p>' % esc(lec["subtitle"]))
+    rows = "".join(row_html(by_id[uid], ar(i + 1), href_prefix) for i, uid in enumerate(lec["units"]) if uid in by_id)
+    b.append('<ul class="units">%s</ul>' % rows)
+    b.append("</section>")
+    return "".join(b)
+
+
+def planned_section(course):
+    items = course.get("planned") or []
+    if not items:
+        return ""
+    b = ['<section class="lecture planned">']
+    for it in items:
+        b.append('<h2>%s</h2>' % esc(it["title"]))
+        if it.get("subtitle"):
+            b.append('<p class="lecture-sub">%s</p>' % esc(it["subtitle"]))
+    b.append('<p class="soon">قيد الإعداد</p></section>')
+    return "".join(b)
+
+
+def year_body(year, loaded):
+    units = [u for (c, course, us) in loaded for u in us]
     by_id = {u["id"]: u for u in units}
+    max_points = sum(len(u["questions"]) * PER_Q + BONUS for u in units if u.get("questions"))
+    b = ['<p class="station">الفرقة</p>', "<h1>%s</h1>" % esc(year["title"])]
+    names = [esc(course["title"]) for (c, course, us) in loaded]
+    b.append('<p class="lead">%s</p>' % "، ".join(names))
+    b.append(progress_card(units, max_points, len(units)))
+    for (c, course, us) in loaded:
+        intro = course.get("intro")
+        if intro and intro in by_id:
+            b.append('<ul class="units units-intro">%s</ul>'
+                     % row_html(by_id[intro], "مقدمة", c["slug"] + "/"))
+        for lec in course.get("lectures") or []:
+            b.append(lecture_section(course, lec, by_id,
+                                     href="%s/%s.html" % (c["slug"], lec["id"]),
+                                     href_prefix=c["slug"] + "/"))
+        b.append(planned_section(course))
+    return "".join(b)
 
-    def row(u, badge):
-        return (
-            '<li><a href="%s.html" data-unit="%s" data-questions="%d">'
-            '<span class="badge">%s</span>'
-            '<span class="body"><span class="t">%s</span><span class="m">%s أسئلة</span></span>'
-            '<span class="status">لم تبدأ</span></a></li>'
-            % (u["id"], u["id"], len(u.get("questions") or []), badge, esc(u["title"]),
-               ar(len(u.get("questions") or [])))
-        )
 
-    intro = course.get("intro")
-    if intro and intro in by_id:
-        b.append('<ul class="units units-intro">%s</ul>' % row(by_id[intro], "مقدمة"))
-    for lec in course.get("lectures") or []:
-        b.append('<section class="lecture">')
-        b.append('<h2>%s</h2>' % esc(lec["title"]))
-        if lec.get("subtitle"):
-            b.append('<p class="lecture-sub">%s</p>' % esc(lec["subtitle"]))
-        rows = "".join(row(by_id[uid], ar(i + 1)) for i, uid in enumerate(lec["units"]) if uid in by_id)
-        b.append('<ul class="units">%s</ul>' % rows)
-        b.append("</section>")
+def lecture_body(course, lec, by_id, prev_lec, next_lec):
+    us = [by_id[uid] for uid in lec["units"] if uid in by_id]
+    max_points = sum(len(u["questions"]) * PER_Q + BONUS for u in us if u.get("questions"))
+    b = ['<p class="station">%s</p>' % esc(course["title"]), "<h1>%s</h1>" % esc(lec["title"])]
+    if lec.get("subtitle"):
+        b.append('<p class="lead">%s</p>' % esc(lec["subtitle"]))
+    b.append(progress_card(us, max_points, len(us)))
+    b.append('<ul class="units">%s</ul>' % "".join(row_html(u, ar(i + 1)) for i, u in enumerate(us)))
+    nav = ['<nav class="pager">']
+    if prev_lec:
+        nav.append('<a href="%s.html">السابق: %s</a>' % (prev_lec["id"], esc(prev_lec["title"])))
+    else:
+        nav.append('<a href="../index.html">الفرقة</a>')
+    if next_lec:
+        nav.append('<a href="%s.html">التالي: %s</a>' % (next_lec["id"], esc(next_lec["title"])))
+    else:
+        nav.append('<a href="../index.html">الفرقة</a>')
+    nav.append("</nav>")
+    b.append("".join(nav))
     return "".join(b)
 
 
@@ -238,31 +294,77 @@ def load_course(slug):
 
 
 def build_all():
+    years = json.load(open(os.path.join(DATA, "years.json"), encoding="utf-8"))
     courses = json.load(open(os.path.join(DATA, "courses.json"), encoding="utf-8"))
-    if os.path.isdir(OUT):
-        shutil.rmtree(OUT)
-    os.makedirs(OUT, exist_ok=True)
+    for d in ("years", "courses"):
+        old_dir = os.path.join(OUT, d)
+        if os.path.isdir(old_dir):
+            shutil.rmtree(old_dir)
     cards, n_units, n_q = [], 0, 0
+    by_year = {}
     for c in courses:
         course, units = load_course(c["slug"])
-        cards.append(
-            '<a class="course" href="courses/%s/index.html"><h2>%s</h2><p>%s</p><p>الدروس: %s</p></a>'
-            % (c["slug"], esc(course["title"]), esc(c.get("source", "")), ar(len(units)))
-        )
-        odir = os.path.join(OUT, c["slug"])
-        page(os.path.join(odir, "index.html"), course["title"], course.get("source", ""),
-             course_body(course, units), "../../", "../../index.html", "كل المحاضرات")
-        for i, u in enumerate(units):
-            page(os.path.join(odir, u["id"] + ".html"), "%s | %s" % (u["title"], course["title"]),
-                 u.get("lead", ""), unit_body(u, i, units, "../../"),
-                 "../../", "index.html", course["title"])
-            n_q += len(u.get("questions") or [])
-        n_units += len(units)
+        by_year.setdefault(c.get("year"), []).append((c, course, units))
+
+    for y in years:
+        loaded = by_year.get(y["id"]) or []
+        if loaded:
+            total = sum(len(us) for (c, co, us) in loaded)
+            cards.append(
+                '<a class="course" href="years/%s/index.html"><h2>%s</h2><p>%s</p><p>الدروس: %s</p></a>'
+                % (y["id"], esc(y["title"]), "، ".join(esc(co["title"]) for (c, co, us) in loaded), ar(total))
+            )
+        else:
+            cards.append('<div class="course empty"><h2>%s</h2><p>لا توجد محاضرات بعد.</p></div>' % esc(y["title"]))
+
     page(os.path.join(ROOT, "index.html"), "المحاضرات",
-         "محاضرات مشروحة بالفيديو، لكل درس مقطع وشرح واختبار.",
-         '<h1>المحاضرات</h1><p class="lead">كل محاضرة مقسمة إلى دروس، ولكل درس مقطع وشرح واختبار.</p>'
-         '<div style="display:grid;gap:14px">%s</div>' % "".join(cards),
-         "", "", "")
+         "محاضرات مشروحة بالفيديو، مرتبة بالفرق، ولكل درس مقطع وشرح واختبار.",
+         '<h1>المحاضرات</h1><p class="lead">اختر الفرقة، ثم المحاضرة، ثم الدرس.</p>'
+         '<div class="years">%s</div>' % "".join(cards), "", "", "")
+
+    for y in years:
+        loaded = by_year.get(y["id"]) or []
+        if not loaded:
+            continue
+        ydir = os.path.join(OUT, "years", y["id"])
+        page(os.path.join(ydir, "index.html"), y["title"],
+             "محاضرات %s" % y["title"], year_body(y, loaded),
+             "../../", "../../index.html", "كل الفرق")
+        for (c, course, units) in loaded:
+            by_id = {u["id"]: u for u in units}
+            cdir = os.path.join(ydir, c["slug"])
+            lecs = course.get("lectures") or []
+            for li, lec in enumerate(lecs):
+                prev_lec = lecs[li - 1] if li > 0 else None
+                next_lec = lecs[li + 1] if li + 1 < len(lecs) else None
+                page(os.path.join(cdir, lec["id"] + ".html"),
+                     "%s | %s" % (lec["title"], course["title"]),
+                     lec.get("subtitle", ""),
+                     lecture_body(course, lec, by_id, prev_lec, next_lec),
+                     "../../../", "../index.html", y["title"])
+            for i, u in enumerate(units):
+                lec_of = None
+                for lc in lecs:
+                    if u["id"] in lc["units"]:
+                        lec_of = lc
+                if lec_of:
+                    up_href, up_label = lec_of["id"] + ".html", lec_of["title"]
+                else:
+                    up_href, up_label = "../index.html", y["title"]
+                page(os.path.join(cdir, u["id"] + ".html"),
+                     "%s | %s" % (u["title"], course["title"]), u.get("lead", ""),
+                     unit_body(u, i, units, "../../../", nav_home=up_href, nav_label=up_label),
+                     "../../../", up_href, up_label)
+                n_q += len(u.get("questions") or [])
+            n_units += len(units)
+            # keep the old path alive with a redirect
+            olddir = os.path.join(OUT, "courses", c["slug"])
+            os.makedirs(olddir, exist_ok=True)
+            with open(os.path.join(olddir, "index.html"), "w", encoding="utf-8") as fh:
+                fh.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+                         '<meta http-equiv="refresh" content="0; url=../../years/%s/index.html">'
+                         '<title>%s</title></head><body><p><a href="../../years/%s/index.html">%s</a></p>'
+                         '</body></html>' % (y["id"], esc(course["title"]), y["id"], esc(y["title"])))
     print("units: %d, questions: %d" % (n_units, n_q))
 
 

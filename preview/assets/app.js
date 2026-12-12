@@ -222,8 +222,20 @@
     if (pEl) pEl.textContent = pts(points);
     var cont = document.getElementById('continue');
     if (cont) {
-      if (cstate.last) {
-        cont.href = cstate.last + '.html';
+      var target = null;
+      rows.forEach(function (row) {
+        if (row.getAttribute('data-unit') === cstate.last) target = row.getAttribute('data-unit');
+      });
+      if (!target) {
+        for (var k = 0; k < rows.length; k++) {
+          var rid = rows[k].getAttribute('data-unit');
+          var rn = parseInt(rows[k].getAttribute('data-questions'), 10);
+          var ru = (cstate.units || {})[rid] || { a: {} };
+          if (unitPoints(ru, rn).answered < rn) { target = rid; break; }
+        }
+      }
+      if (target) {
+        cont.href = target + '.html';
         cont.hidden = false;
       }
     }
