@@ -493,22 +493,15 @@ def build_all():
 
 
 def build_preview(slug, unit_id, outdir):
-    course, units = load_course(slug)
-    unit = [u for u in units if u["id"] == unit_id][0]
-    idx = units.index(unit)
     odir = os.path.join(ROOT, outdir)
     os.makedirs(odir, exist_ok=True)
-    adir = os.path.join(odir, "assets")
-    if os.path.isdir(adir):
-        shutil.rmtree(adir)
-    shutil.copytree(os.path.join(ROOT, "assets"), adir)
-    out = os.path.join(odir, "index.html")
-    page(out, "%s | %s" % (unit["title"], course["title"]),
-         unit.get("lead", ""), unit_body(unit, idx, units, "", "../"), "", "#", course["title"])
-    html = open(out, encoding="utf-8").read()
-    html = re.sub(r'href="(?:\.\./)?u\d+\.html"', 'href="#"', html)
-    open(out, "w", encoding="utf-8").write(html)
-    print("preview: %s/index.html" % outdir)
+    target = "../../years/y3/%s/%s.html" % (slug, unit_id)
+    with open(os.path.join(odir, "index.html"), "w", encoding="utf-8") as fh:
+        fh.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+                 '<meta http-equiv="refresh" content="0; url=%s">'
+                 '<title>الدرس</title></head><body><p><a href="%s">افتح الدرس</a></p>'
+                 '</body></html>' % (target, target))
+    print("preview: %s/index.html -> %s" % (outdir, target))
 
 
 if __name__ == "__main__":

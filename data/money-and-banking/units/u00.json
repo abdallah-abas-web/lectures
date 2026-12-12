@@ -4,9 +4,7 @@
   "title": "خريطة المحاضرة",
   "lead": "كيف تنتظم المحاضرة ودروسها قبل أن تبدأ.",
   "video": {
-    "part": 1,
-    "start": 0.0,
-    "end": 49.66
+    "file": "video/units/u00.mp4"
   },
   "questions": [
     {

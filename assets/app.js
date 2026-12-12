@@ -10,10 +10,16 @@
     if (n >= 3 && n <= 10) return ar(n) + ' نقاط';
     return ar(n) + ' نقطة';
   }
+  var STATE = null;
   function load() {
-    try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+    if (STATE) return STATE;
+    try { STATE = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { STATE = {}; }
+    return STATE;
   }
-  function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
+  function save(s) {
+    STATE = s || STATE || {};
+    try { localStorage.setItem(KEY, JSON.stringify(STATE)); } catch (e) {}
+  }
   function unitState(s, id) {
     s.units = s.units || {};
     s.units[id] = s.units[id] || { a: {}, v: 0, best: 0, done: false };
