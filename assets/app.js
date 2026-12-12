@@ -457,6 +457,7 @@
       });
       area.addEventListener('blur', function () { setTimeout(hideSuggestions, 150); });
       area.value = wUnit.w || '';
+      paintSuggestions();
       area.addEventListener('input', function () {
         wUnit.w = area.value;
         if (saved) saved.hidden = true;
