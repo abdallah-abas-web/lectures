@@ -270,6 +270,7 @@
     ]
   },
   "video": {
-    "file": "video/units/u01.mp4"
+    "file": "video/units/u01.mp4",
+    "poster": "video/posters/org-u01.jpg"
   }
 }
