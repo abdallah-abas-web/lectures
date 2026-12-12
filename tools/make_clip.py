@@ -537,7 +537,9 @@ def render_segment(seg, footer, i, out_mp4, tmp):
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
            "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-", "-i", wav,
            "-af", "apad=pad_dur=0.45,aresample=48000",
-           "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+           "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-profile:v", "high",
+           "-g", "50", "-keyint_min", "50", "-sc_threshold", "0", "-pix_fmt", "yuv420p",
+           "-movflags", "+faststart",
            "-c:a", "aac", "-b:a", "160k", "-shortest", out_mp4]
     p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for k in range(n):
