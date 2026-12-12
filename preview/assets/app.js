@@ -101,6 +101,296 @@
     el.setAttribute('aria-expanded', m.hidden ? 'false' : 'true');
   });
 
+  /* ---------- stepped lesson ---------- */
+  var stepsBox = document.getElementById('steps');
+  if (stepsBox) {
+    var allSteps = Array.prototype.slice.call(stepsBox.querySelectorAll('.step'));
+    var totalSteps = allSteps.length;
+    var nextBtn = document.getElementById('step-next');
+    var countEl = document.getElementById('step-count');
+    var barEl = document.getElementById('step-bar');
+    var lessonId = (document.getElementById('quiz') || {}).getAttribute
+      ? document.getElementById('quiz').getAttribute('data-unit') : null;
+    var sState = load();
+    var sUnit = unitState(sState, lessonId);
+    var shown = Math.min(Math.max(parseInt(sUnit.s, 10) || 1, 1), totalSteps);
+
+    stepsBox.classList.add('steps--on');
+
+    function paintSteps() {
+      allSteps.forEach(function (el, i) {
+        el.classList.toggle('open', i < shown);
+      });
+      if (countEl) countEl.textContent = 'الخطوة ' + ar(shown) + ' من ' + ar(totalSteps);
+      if (barEl) barEl.style.width = Math.round(100 * shown / totalSteps) + '%';
+      document.dispatchEvent(new CustomEvent('lesson-progress', { detail: { shown: shown, total: totalSteps } }));
+      if (nextBtn) {
+        if (shown >= totalSteps) {
+          nextBtn.textContent = 'تم الدرس';
+          nextBtn.disabled = true;
+        } else {
+          nextBtn.textContent = 'التالي';
+          nextBtn.disabled = false;
+        }
+      }
+    }
+
+    if (nextBtn) nextBtn.addEventListener('click', function () {
+      if (shown >= totalSteps) return;
+      shown += 1;
+      sUnit.s = shown;
+      save(sState);
+      paintSteps();
+      var el = allSteps[shown - 1];
+      if (el) {
+        var top = el.getBoundingClientRect().top + window.pageYOffset - 70;
+        window.scrollTo({ top: top, behavior: 'smooth' });
+      }
+    });
+
+    paintSteps();
+  }
+
+  /* ---------- written question ---------- */
+  var written = document.getElementById('written');
+  if (written) {
+    var wId = written.getAttribute('data-unit');
+    var wState = load();
+    var wUnit = unitState(wState, wId);
+    var area = document.getElementById('w-answer');
+    var saved = document.getElementById('w-saved');
+    var passage = document.getElementById('w-passage');
+    var saveTimer = null;
+
+    if (area) {
+      area.value = wUnit.w || '';
+      area.addEventListener('input', function () {
+        wUnit.w = area.value;
+        if (saved) saved.hidden = true;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(function () {
+          save(wState);
+          if (saved) saved.hidden = false;
+        }, 500);
+      });
+      area.addEventListener('blur', function () { save(wState); if (saved) saved.hidden = false; });
+    }
+
+    var revealPassage = function () {
+      if (passage) passage.hidden = false;
+    };
+    if ('IntersectionObserver' in window && passage) {
+      var obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) { revealPassage(); obs.disconnect(); } });
+      }, { threshold: 0.35 });
+      obs.observe(written);
+    } else {
+      revealPassage();
+    }
+    if (area) area.addEventListener('focus', revealPassage);
+  }
+
+  /* ---------- unit page ---------- */
+  var quiz = document.getElementById('quiz');
+  if (quiz) {
+    var uid = quiz.getAttribute('data-unit');
+    var total = parseInt(quiz.getAttribute('data-total'), 10);
+    var state = load();
+    var us = unitState(state, uid);
+    state.last = uid;
+
+    var qs = Array.prototype.slice.call(quiz.querySelectorAll('.q'));
+    var scoreEl = document.getElementById('score');
+    var barEl = document.getElementById('qbar');
+    var resultEl = document.getElementById('result');
+    var resultText = document.getElementById('result-text');
+    var again = document.getElementById('again');
+    var unitPtsEl = document.getElementById('unit-points');
+    var gate = document.getElementById('gate');
+    var enter = document.getElementById('enter-quiz');
+    var nextQ = document.getElementById('q-next');
+    var posEl = document.getElementById('q-pos');
+    var current = Math.min(Math.max(parseInt(us.qi, 10) || 0, 0), total - 1);
+
+    function paint() {
+      var t = unitPoints(us, total);
+      scoreEl.textContent = ar(t.correct) + ' من ' + ar(total);
+      if (barEl) barEl.style.width = Math.round(100 * t.answered / total) + '%';
+      if (unitPtsEl) unitPtsEl.textContent = pts(t.points);
+      if (t.answered >= total && resultEl) {
+        var msg = t.correct === total ? 'إجابة كاملة، أتقنت هذا الدرس.' :
+          (t.correct * 4 >= total * 3 ? 'مستوى جيد، راجع ما أخطأت فيه.' :
+            (t.correct * 2 >= total ? 'تحتاج مراجعة هذا الدرس.' : 'أعد قراءة الدرس ثم أعد المحاولة.'));
+        resultText.textContent = 'أجبت ' + ar(t.correct) + ' من ' + ar(total) + '، ولك ' + pts(t.points) + '. ' + msg;
+        resultEl.hidden = false;
+      }
+      us.best = Math.max(us.best || 0, t.correct);
+      us.done = t.answered >= total;
+      save(state);
+    }
+
+    function showQuestion(i) {
+      current = Math.min(Math.max(i, 0), total - 1);
+      us.qi = current;
+      save(state);
+      qs.forEach(function (q, k) { q.classList.toggle('current', k === current); });
+      if (posEl) posEl.textContent = 'السؤال ' + ar(current + 1) + ' من ' + ar(total);
+      var cur = qs[current];
+      if (nextQ) {
+        var answered = cur && cur.classList.contains('done');
+        nextQ.disabled = !answered;
+        nextQ.textContent = current === total - 1 ? 'أظهر النتيجة' : 'السؤال التالي';
+      }
+    }
+
+    function mark(q, chosen, correct) {
+      q.classList.add('done');
+      var opts = Array.prototype.slice.call(q.querySelectorAll('.opt'));
+      opts.forEach(function (o, i) {
+        o.disabled = true;
+        if (i === correct) o.classList.add('right');
+        else if (i === chosen) o.classList.add('wrong');
+      });
+      var why = q.querySelector('.why');
+      if (why) why.hidden = false;
+      if (chosen === correct) q.classList.add('right');
+    }
+
+    qs.forEach(function (q, qi) {
+      var correct = parseInt(q.getAttribute('data-correct'), 10);
+      var opts = Array.prototype.slice.call(q.querySelectorAll('.opt'));
+      var rec = us.a[qi];
+      if (rec && rec.c != null) mark(q, rec.c, correct);
+      opts.forEach(function (b, i) {
+        b.addEventListener('click', function () {
+          if (q.classList.contains('done')) return;
+          us.a[qi] = { c: i, ok: i === correct };
+          mark(q, i, correct);
+          paint();
+          if (nextQ) { nextQ.disabled = false; }
+        });
+      });
+    });
+
+    if (nextQ) nextQ.addEventListener('click', function () {
+      if (current < total - 1) {
+        showQuestion(current + 1);
+        var el = qs[current];
+        if (el) {
+          var top = el.getBoundingClientRect().top + window.pageYOffset - 80;
+          window.scrollTo({ top: top, behavior: 'smooth' });
+        }
+      } else if (resultEl) {
+        resultEl.hidden = false;
+        var top2 = resultEl.getBoundingClientRect().top + window.pageYOffset - 80;
+        window.scrollTo({ top: top2, behavior: 'smooth' });
+      }
+    });
+
+    if (again) {
+      again.addEventListener('click', function () {
+        us.a = {};
+        us.done = false;
+        us.qi = 0;
+        qs.forEach(function (q) {
+          q.classList.remove('done', 'right');
+          Array.prototype.slice.call(q.querySelectorAll('.opt')).forEach(function (o) {
+            o.classList.remove('right', 'wrong'); o.disabled = false;
+          });
+          var why = q.querySelector('.why');
+          if (why) why.hidden = true;
+        });
+        if (resultEl) resultEl.hidden = true;
+        paint();
+        showQuestion(0);
+      });
+    }
+
+    /* the gate: the quiz opens only after the clip is watched and every step is read */
+    var v = document.getElementById('video');
+    var stepsTotal = parseInt((document.getElementById('steps') || {}).getAttribute
+      ? document.getElementById('steps').getAttribute('data-total') : '0', 10) || 0;
+
+    function watched() {
+      if (!v) return true;
+      var start = parseFloat(v.getAttribute('data-start') || '0');
+      var end = parseFloat(v.getAttribute('data-end') || '0');
+      var need = end ? end - start : 0;
+      if (!need) return (us.v || 0) > 0;
+      return (us.v || 0) >= need - 0.6;
+    }
+    function readAll() {
+      if (!stepsTotal) return true;
+      return (parseInt(us.s, 10) || 0) >= stepsTotal;
+    }
+    function updateGate() {
+      var open = watched() && readAll();
+      if (us.q) {
+        quiz.hidden = false;
+        if (writtenEl) writtenEl.hidden = false;
+        if (gate) gate.hidden = true;
+        showQuestion(current);
+        return;
+      }
+      if (open) {
+        if (gate) gate.hidden = false;
+        quiz.hidden = true;
+      } else {
+        if (gate) gate.hidden = true;
+        quiz.hidden = true;
+      }
+    }
+    var writtenEl = document.getElementById('written');
+    if (enter) enter.addEventListener('click', function () {
+      us.q = 1;
+      save(state);
+      if (gate) gate.hidden = true;
+      quiz.hidden = false;
+      if (writtenEl) writtenEl.hidden = false;
+      showQuestion(current);
+      var t = quiz.getBoundingClientRect().top + window.pageYOffset - 70;
+      window.scrollTo({ top: t, behavior: 'smooth' });
+    });
+    /* video: resume, mark watched, replay */
+    if (v) {
+      var vStart = parseFloat(v.getAttribute('data-start') || '0');
+      var vEnd = parseFloat(v.getAttribute('data-end') || '0');
+      var replay = document.getElementById('replay');
+      var watchedEl = document.getElementById('watched');
+      var resumed = false;
+
+      function markWatched() {
+        us.v = Math.max(us.v || 0, vEnd ? vEnd - vStart : v.duration || 0);
+        save(state);
+        if (watchedEl) watchedEl.textContent = 'تمت المشاهدة';
+        updateGate();
+      }
+
+      v.addEventListener('loadedmetadata', function () {
+        var dur = vEnd ? vEnd : v.duration;
+        if (!resumed) {
+          resumed = true;
+          if (us.v && us.v > 5 && us.v < (dur - vStart) - 3) v.currentTime = vStart + us.v;
+          else if (vStart > 0.2) v.currentTime = vStart;
+        }
+      });
+      v.addEventListener('timeupdate', function () {
+        if (vEnd && v.currentTime >= vEnd) { v.pause(); v.currentTime = Math.max(vStart, vEnd - 0.25); markWatched(); }
+        if (!vEnd && v.duration && v.currentTime > v.duration * 0.9) markWatched();
+      });
+      v.addEventListener('ended', markWatched);
+      if (replay) replay.addEventListener('click', function () {
+        if (vStart > 0.2) v.currentTime = vStart;
+        var p2 = v.play(); if (p2 && p2.catch) p2.catch(function () {});
+      });
+      if (watchedEl && us.v > 0) watchedEl.textContent = 'تمت المشاهدة';
+    }
+
+    document.addEventListener('lesson-progress', updateGate);
+    updateGate();
+    paint();
+  }
+
   /* ---------- written question ---------- */
   var written = document.getElementById('written');
   if (written) {

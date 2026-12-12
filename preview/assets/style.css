@@ -332,3 +332,54 @@ h1 { font-size: clamp(24px, 5.2vw, 34px); line-height: 1.35; margin: 0 0 10px; f
 .w-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0 0; }
 .w-saved { color: var(--ok); font-size: 14px; }
 .w-note { color: var(--muted); font-size: 14px; }
+
+/* stepped lesson */
+.steps { max-width: 66ch; margin: 0 auto; }
+.steps--on .step { display: none; }
+.steps--on .step.open { display: block; }
+.step { margin: 0 0 26px; animation: stepIn .25s ease-out; }
+@keyframes stepIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.step-h { font-family: "Cairo", sans-serif; font-size: 20px; line-height: 1.6; margin: 0 0 10px; font-weight: 700; }
+.step-body { font-size: 19.5px; line-height: 1.95; margin: 0; text-align: justify; }
+.step-tag {
+  display: inline-block; font-size: 13.5px; font-weight: 700; color: var(--accent);
+  background: var(--accent-soft, rgba(15,77,69,.08)); border-radius: 999px;
+  padding: 3px 12px; margin: 0 0 10px;
+}
+.step-keep { border-right: 4px solid var(--accent); background: var(--card); border-radius: 12px; padding: 14px 16px; }
+.step-keep .step-body { font-weight: 600; }
+.step-ask { background: var(--card); border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 10px; justify-items: start; }
+.ask-q { margin: 0; font-weight: 600; line-height: 1.8; }
+.step-cmp .cmp-wrap { overflow-x: auto; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 16px; }
+table.cmp th, table.cmp td { border: 1px solid var(--line); padding: 9px 11px; text-align: start; line-height: 1.7; }
+table.cmp th { background: var(--card); font-weight: 700; }
+.stepbar {
+  max-width: 66ch; margin: 6px auto 30px; display: flex; align-items: center;
+  justify-content: space-between; gap: 14px; padding: 12px 14px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+}
+.step-info { display: grid; gap: 8px; flex: 1 1 auto; min-width: 0; }
+.step-count { font-size: 14.5px; color: var(--muted); }
+.step-meter { display: block; height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.step-meter i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .2s; }
+.stepbar .btn { flex: 0 0 auto; }
+@media (max-width: 460px) {
+  .step-body { font-size: 19px; line-height: 2; text-align: start; }
+  .step-h { font-size: 21px; }
+  .stepbar { position: sticky; bottom: 10px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+  table.cmp { font-size: 15px; }
+  table.cmp th, table.cmp td { padding: 8px 9px; }
+}
+
+/* quiz gate and one-question-at-a-time */
+.gate {
+  max-width: 66ch; margin: 10px auto 30px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 18px; padding: 22px; box-shadow: var(--shadow); display: grid; gap: 12px; justify-items: start;
+}
+.gate-title { margin: 0; font-weight: 700; font-size: 20px; }
+.gate-note { margin: 0; color: var(--muted); line-height: 1.8; }
+.quiz .q { display: none; }
+.quiz .q.current { display: block; }
+.q-pos { color: var(--muted); font-size: 14.5px; margin: 4px 0 14px; }
+.quiznav { display: flex; justify-content: flex-start; margin: 16px 0 0; }

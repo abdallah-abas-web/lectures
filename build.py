@@ -139,12 +139,33 @@ def with_terms(text, terms, counts=None):
     return out
 
 
+def step_html(step, i, terms, counts):
+    kind = step.get("k", "text")
+    if kind == "keep":
+        return ('<div class="step step-keep" data-i="%d"><p class="step-tag">احفظ هذا</p>'
+                '<p class="step-body">%s</p></div>' % (i, esc(step["p"])))
+    if kind == "ask":
+        return ('<div class="step step-ask" data-i="%d"><p class="step-tag">سؤال لنفسك</p>'
+                '<p class="ask-q">%s</p>'
+                '<button class="rc-toggle" type="button" aria-expanded="false">أظهر الجواب</button>'
+                '<p class="rc-a" hidden>%s</p></div>' % (i, esc(step["q"]), esc(step["a"])))
+    if kind == "cmp":
+        head = "".join("<th>%s</th>" % esc(c) for c in step["cols"])
+        rows = "".join("<tr>%s</tr>" % "".join("<td>%s</td>" % esc(c) for c in row) for row in step["rows"])
+        return ('<div class="step step-cmp" data-i="%d"><p class="step-tag">قارن</p>'
+                '<h2 class="step-h">%s</h2><div class="cmp-wrap"><table class="cmp">'
+                '<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div></div>'
+                % (i, esc(step["h"]), head, rows))
+    h = '<h2 class="step-h">%s</h2>' % esc(step["h"]) if step.get("h") else ""
+    return ('<div class="step" data-i="%d">%s<p class="step-body">%s</p></div>'
+            % (i, h, with_terms(step["p"], terms, counts)))
+
+
 def lesson_block(unit):
-    lesson = unit.get("lesson") or []
+    steps = unit.get("steps") or []
     keep = unit.get("keep") or []
     terms = unit.get("terms") or []
-    recall = unit.get("recall") or []
-    if not lesson:
+    if not steps:
         return ""
     b = ['<div class="sep"><span>الدرس</span></div>']
     if keep:
@@ -158,26 +179,15 @@ def lesson_block(unit):
                      '<button class="keep-toggle" type="button" aria-expanded="false">أظهر</button></li>'
                      % esc(item))
         b.append("</ul></aside>")
-    b.append('<article class="book">')
     counts = {}
-    for block in lesson:
-        if "h" in block:
-            b.append("<h2>%s</h2>" % esc(block["h"]))
-        elif "p" in block:
-            b.append("<p>%s</p>" % with_terms(block["p"], terms, counts))
-        elif "list" in block:
-            b.append("<ul>%s</ul>" % "".join("<li>%s</li>" % esc(x) for x in block["list"]))
-    b.append("</article>")
-    if recall:
-        b.append('<div class="sep"><span>اختبر نفسك</span></div>')
-        b.append('<section class="recall" id="recall">')
-        b.append('<p class="recall-lead">أجب من ذاكرتك أولا، ثم اكشف الجواب. هذه الأسئلة ليست من الاختبار ولا نقاط عليها.</p>')
-        b.append("<ol>")
-        for item in recall:
-            b.append('<li class="rc"><p class="rc-q">%s</p>'
-                     '<button class="rc-toggle" type="button" aria-expanded="false">أظهر الجواب</button>'
-                     '<p class="rc-a" hidden>%s</p></li>' % (esc(item["q"]), esc(item["a"])))
-        b.append("</ol></section>")
+    b.append('<div class="steps" id="steps" data-total="%d">' % len(steps))
+    for i, step in enumerate(steps, 1):
+        b.append(step_html(step, i, terms, counts))
+    b.append("</div>")
+    b.append('<div class="stepbar" id="stepbar">'
+             '<div class="step-info"><span class="step-count" id="step-count">الخطوة ١ من %s</span>'
+             '<span class="step-meter"><i id="step-bar"></i></span></div>'
+             '<button class="btn" id="step-next" type="button">التالي</button></div>' % ar(len(steps)))
     return "".join(b)
 
 
@@ -185,20 +195,17 @@ def quiz_block(unit):
     qs = sorted(unit.get("questions") or [], key=lambda q: q.get("level", 1))
     if not qs:
         return ""
-    vv = unit.get("video") or {}
-    has_video = bool(vv.get("file") or vv.get("part"))
-    b = ['<section class="quiz%s" id="quiz" data-unit="%s" data-total="%d">'
-         % ("" if not has_video else " locked", unit["id"], len(qs))]
-    b.append('<div class="quizhead"><h2>اختبار الدرس</h2>')
+    b = ['<section class="gate" id="gate" hidden>'
+         '<p class="gate-title">الاختبار</p>'
+         '<p class="gate-note">عشر أسئلة، خمسة اختيار وخمسة صواب وخطأ، من الأسهل إلى الأصعب.</p>'
+         '<button class="btn" id="enter-quiz" type="button">ادخل الاختبار</button></section>']
+    b.append('<section class="quiz" id="quiz" hidden data-unit="%s" data-total="%d">' % (unit["id"], len(qs)))
+    b.append('<div class="quizhead"><h2>الاختبار</h2>')
     b.append('<p class="score" id="score" aria-live="polite">٠ من %s</p></div>' % ar(len(qs)))
-    if has_video:
-        b.append('<p class="lockline" id="lockline">يفتح الاختبار عند نهاية المقطع.</p>')
     b.append('<div class="meter"><i id="qbar"></i></div>')
-    b.append(
-        '<p class="hint">%s لكل إجابة صحيحة، و%s عند إكمال أسئلة الدرس. مجموعك في الدرس: <span id="unit-points">٠</span>.</p>'
-        % (plural_points(PER_Q), plural_points(BONUS))
-    )
-    b.append('<div class="qwrap" id="qwrap">')
+    b.append('<p class="hint">%s لكل إجابة صحيحة، و%s عند إكمال أسئلة الدرس. مجموعك في الدرس: <span id="unit-points">٠</span>.</p>'
+             % (plural_points(PER_Q), plural_points(BONUS)))
+    b.append('<p class="q-pos" id="q-pos">السؤال ١ من %s</p>' % ar(len(qs)))
     for qi, q in enumerate(qs, 1):
         kind = q.get("type") or "mc"
         opts = q["options"] if kind != "tf" else ["صحيح", "خطأ"]
@@ -210,14 +217,13 @@ def quiz_block(unit):
         b.append("</div>")
         b.append('<p class="why" hidden>%s</p>' % esc(q["why"]))
         b.append("</article>")
+    b.append('<div class="quiznav"><button class="btn" id="q-next" type="button" disabled>التالي</button></div>')
     b.append(
         '<div class="result" id="result" hidden><p id="result-text"></p>'
         '<button class="btn ghost" id="again" type="button">أعد الاختبار</button></div>'
     )
-    b.append("</div>")
     b.append("</section>")
     return "".join(b)
-
 
 
 def written_block(unit):
@@ -226,7 +232,7 @@ def written_block(unit):
         return ""
     return (
         '<div class="sep"><span>سؤال مقالي</span></div>'
-        '<section class="written" id="written" data-unit="%s">'
+        '<section class="written" id="written" data-unit="%s"%s>'
         '<p class="w-q">%s</p>'
         '<div class="w-passage" id="w-passage" hidden>'
         '<p class="w-label">من نص الدرس</p><p class="w-text">%s</p></div>'
@@ -235,7 +241,7 @@ def written_block(unit):
         '<div class="w-foot"><span class="w-saved" id="w-saved" hidden>محفوظ في هذا المتصفح</span>'
         '<span class="w-note">لا يدخل هذا السؤال في الاختبار ولا في النقاط، ويحفظ وحده.</span></div>'
         '</section>'
-        % (unit["id"], esc(w["q"]), esc(w["passage"]))
+        % (unit["id"], " hidden" if (unit.get("questions") or []) else "", esc(w["q"]), esc(w["passage"]))
     )
 
 
